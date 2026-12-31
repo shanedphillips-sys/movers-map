@@ -42,6 +42,16 @@ Censuses.
   housing growth. Same charts for each group: [`output/metro_rent_growth/`](output/metro_rent_growth) and
   [`output/tract_rent_growth/`](output/tract_rent_growth).
 
+![By renter share](output/fig7_by_renter_share.png)
+
+- **The link is strongest in high-renter neighborhoods.** Points from another metro per 10% growth: 0.5, 0.9 and
+  1.2 in tracts with a low, middle and high renter share (high minus low: 0.70, 0.52 to 0.89); from 50+
+  miles, 0.3, 0.8 and 1.0. Same charts: [`output/renter_share/`](output/renter_share).
+- High-renter tracts start lower: where little is built, 20% of their movers come from another metro, against 24% in
+  low-renter tracts. Where housing grew 50%+, all three groups are at about 27%.
+- This is not just the rent pattern again. Renter share and rent each matter with the other held
+  constant (`output/renter_share_vs_rent.csv`).
+
 **Tracts with precise rents only.** [`output/precise_rents/`](output/precise_rents) repeats everything for the
 14,702 tracts whose median rent has a margin of error of 10% or less in both surveys.
 
@@ -71,6 +81,7 @@ python 02_build_tract_inflows.py
 python 03_build_housing.py
 python 04_analyze.py                  # writes CSVs to output/
 python 05_figures.py
+python 06_post_stats.py               # simple totals for the blog post
 python 04_analyze.py --sample precise # tracts with precise rents; writes to output/precise_rents/
 python 05_figures.py --sample precise
 ```
@@ -113,6 +124,10 @@ when in the decade housing was built.
 | `metro_rent_growth` | metros, % change 2006-10 to 2015-19 |
 | `tract_rent_growth` | tracts nationally, % change 2006-10 to 2015-19 |
 | `tract_rent_growth_in_metro` | tracts within their own metro, % change 2006-10 to 2015-19 |
+| `renter_share`, `renter_share_in_metro` | tracts nationally / within their own metro, renters as % of occupied homes, 2006-10 ACS (table B25003) |
+
+Renter-share cutoffs: 0-20%, 20-43% and 43-100%. The typical margin of error is about 7 points. The
+precise-rent sample is not split this way, because precision itself depends on the number of renters.
 
 Tract rents come from the earlier survey because new buildings raise a tract's own median rent, so later
 rents would partly sort tracts by how much they built. 920 tracts with too few renters for a median
@@ -177,6 +192,7 @@ errors clustered by metro.
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25064 - Median Gross Rent](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25064.dat), by tract |
 | U.S. Census Bureau | 2006-2010 ACS 5-year | [Table B25063 - Gross Rent](https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/5_year_seq_by_state/), tracts summed to metros |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25063 - Gross Rent](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25063.dat), tracts summed to metros |
+| U.S. Census Bureau | 2006-2010 ACS 5-year | [Table B25003 - Tenure](https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/5_year_seq_by_state/), by tract |
 | U.S. Census Bureau | 2006-2010 ACS 5-year | [Table B25001 - Housing Units](https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/5_year_seq_by_state/) |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25001 - Housing Units](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25001.dat) |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25034 - Year Structure Built](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25034.dat) |

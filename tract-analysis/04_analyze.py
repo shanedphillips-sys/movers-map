@@ -24,7 +24,8 @@ TOP_CODE_2010 = 2001                    # B25064 shows 2001 for "$2,000 or more"
 # grouping column -> the value it ranks
 GROUPINGS = {"metro_rent": "median_metro_rent", "tract_rent": "median_tract_rent",
              "tract_rent_in_metro": "median_tract_rent", "metro_rent_growth": "metro_rent_growth_pct",
-             "tract_rent_growth": "tract_rent_growth_pct", "tract_rent_growth_in_metro": "tract_rent_growth_pct"}
+             "tract_rent_growth": "tract_rent_growth_pct", "tract_rent_growth_in_metro": "tract_rent_growth_pct",
+             "renter_share": "renter_pct", "renter_share_in_metro": "renter_pct"}
 CUTOFFS = (None, 20, 15, 10, 7.5)        # maximum margin of error in tract rent, % of the median
 HOUSING = [MAIN, "built2010_pct", "net_growth_pct"]
 
@@ -42,8 +43,9 @@ def tercile(x):
 
 
 def add_tract_terciles(d):
-    """Tract rent and rent-growth thirds, nationally and within each metro (metros with 3+ such tracts)."""
-    for v, name in (("median_tract_rent", "tract_rent"), ("tract_rent_growth_pct", "tract_rent_growth")):
+    """Tract-level thirds, nationally and within each metro (metros with 3+ such tracts)."""
+    for v, name in (("median_tract_rent", "tract_rent"), ("tract_rent_growth_pct", "tract_rent_growth"),
+                    ("renter_pct", "renter_share")):
         d[name] = tercile(d[v])
         by = d.groupby("cbsa")[v]
         d[name + "_in_metro"] = by.transform(tercile).where(by.transform("count") >= 3)
@@ -122,6 +124,23 @@ def add_rent_groups(d):
     return d
 
 
+def add_renter_share(d):
+    """Renters as % of occupied homes, 2006-10 ACS: before most of the building measured here."""
+    t = pd.read_csv(RAW / f"acs5_{BASE_ACS}_tract_tenure.csv", dtype={"tract": str})
+    t["tract"] = recode_tract(t.tract)
+    t = t.set_index("tract").apply(pd.to_numeric, errors="coerce")
+    occ = t.B25003_001E.where(t.B25003_001E > 0)
+    p = t.B25003_003E / occ
+    # Census Bureau formula for the margin of error of a proportion; "+" where the root is undefined.
+    v = t.B25003_003M ** 2 - (p * t.B25003_001M) ** 2
+    moe = np.sqrt(v.where(v >= 0, t.B25003_003M ** 2 + (p * t.B25003_001M) ** 2)) / occ
+    d["renter_pct"], d["renter_pct_moe"] = d.tract.map(100 * p), d.tract.map(100 * moe)
+    print(f"renter share: {d.renter_pct.isna().sum():,} tracts missing; median margin of error "
+          f"+/-{d.renter_pct_moe.median():.0f} points; rank correlation with 2006-10 rent "
+          f"{d.renter_pct.corr(d.median_tract_rent, method='spearman'):.2f}")
+    return d
+
+
 def build():
     flows = pd.read_csv(WORK / "tract_inflows_by_year.csv", dtype={"tract": str})
     geo = pd.read_csv(WORK / "tract_geography.csv", dtype=str)
@@ -142,7 +161,7 @@ def build():
     print(f"analysis sample: {len(d):,} metro tracts of {n0:,} matched tracts")
     d.attrs["years"] = len(yrs)
 
-    d = add_rent_growth_groups(add_rent_groups(d), geo.set_index("tract").cbsa)
+    d = add_renter_share(add_rent_growth_groups(add_rent_groups(d), geo.set_index("tract").cbsa))
     for h in HOUSING:       # winsorize: a handful of greenfield tracts grow by 1,000%+
         d[h + "_w"] = d[h].clip(*d[h].quantile([.01, .99]))
     return add_tract_terciles(d)
@@ -179,30 +198,58 @@ def sample_profile(d):
     return pd.DataFrame(rows)
 
 
-def moe_sensitivity(d):
-    """Within-metro slope in each group at each cutoff, and a direct test of high minus low."""
+def group_slopes(s, groupings):
+    """Within-metro slope in each third, and a direct test of high minus low."""
     x, rows = MAIN + "_w", []
-    for m in CUTOFFS:
-        s = d if m is None else precise(d, m)
-        for k in ("metro_rent_growth", "tract_rent_growth", "tract_rent_growth_in_metro", "tract_rent"):
-            t = s[s[k].notna()].copy()
-            # Own slope and own metro effects for each group = the separate regressions, stacked.
-            t["fe"] = t.cbsa + t[k]
-            for g in RENT_GROUPS:
-                t["x_" + g] = t[x] * (t[k] == g)
-            for c in ("other_metro", "far50", "far100"):
-                f = pf.feols(f"{c}_pct ~ x_low + x_middle + x_high | fe", t, weights="movers", vcov={"CRV1": "cbsa"})
-                ci = f.confint()
-                base = {"max_moe_pct": m or "none", "grouping": k, "outcome": c}
-                rows += [{**base, "rent_group": g, "pp_per_10pp_housing": 10 * f.coef()["x_" + g],
-                          "ci_low": 10 * ci.loc["x_" + g].iloc[0], "ci_high": 10 * ci.loc["x_" + g].iloc[1],
-                          "n_tracts": int((t[k] == g).sum())} for g in RENT_GROUPS]
-                # Same model with x and x_high: the x_high slope is then high minus low.
-                f = pf.feols(f"{c}_pct ~ {x} + x_middle + x_high | fe", t, weights="movers", vcov={"CRV1": "cbsa"})
-                ci = f.confint().loc["x_high"]
-                rows.append({**base, "rent_group": "high minus low", "pp_per_10pp_housing": 10 * f.coef()["x_high"],
-                             "ci_low": 10 * ci.iloc[0], "ci_high": 10 * ci.iloc[1], "p": f.pvalue()["x_high"],
-                             "n_tracts": len(t)})
+    for k in groupings:
+        t = s[s[k].notna()].copy()
+        # Own slope and own metro effects for each group = the separate regressions, stacked.
+        t["fe"] = t.cbsa + t[k]
+        for g in RENT_GROUPS:
+            t["x_" + g] = t[x] * (t[k] == g)
+        for c in ("other_metro", "far50", "far100"):
+            f = pf.feols(f"{c}_pct ~ x_low + x_middle + x_high | fe", t, weights="movers", vcov={"CRV1": "cbsa"})
+            ci = f.confint()
+            base = {"grouping": k, "outcome": c}
+            rows += [{**base, "rent_group": g, "pp_per_10pp_housing": 10 * f.coef()["x_" + g],
+                      "ci_low": 10 * ci.loc["x_" + g].iloc[0], "ci_high": 10 * ci.loc["x_" + g].iloc[1],
+                      "n_tracts": int((t[k] == g).sum())} for g in RENT_GROUPS]
+            # Same model with x and x_high: the x_high slope is then high minus low.
+            f = pf.feols(f"{c}_pct ~ {x} + x_middle + x_high | fe", t, weights="movers", vcov={"CRV1": "cbsa"})
+            ci = f.confint().loc["x_high"]
+            rows.append({**base, "rent_group": "high minus low", "pp_per_10pp_housing": 10 * f.coef()["x_high"],
+                         "ci_low": 10 * ci.iloc[0], "ci_high": 10 * ci.iloc[1], "p": f.pvalue()["x_high"],
+                         "n_tracts": len(t)})
+    return pd.DataFrame(rows)
+
+
+def moe_sensitivity(d):
+    """group_slopes() at each margin-of-error cutoff."""
+    ks = ("metro_rent_growth", "tract_rent_growth", "tract_rent_growth_in_metro", "tract_rent")
+    return pd.concat([group_slopes(d if m is None else precise(d, m), ks).assign(max_moe_pct=m or "none")
+                      for m in CUTOFFS])
+
+
+def renter_vs_rent(d):
+    """Does the housing-growth slope vary with renter share, with rent, or both?
+
+    Interacts growth with each tract's national percentile, alone and together, on the same tracts.
+    Each estimate is the change in slope from the middle of the low third to the middle of the high third.
+    """
+    x = MAIN + "_w"
+    d = d.dropna(subset=["renter_pct", "median_tract_rent"]).copy()
+    for v, src in (("renters", "renter_pct"), ("rent", "median_tract_rent")):
+        d[v] = d[src].rank(pct=True) - .5
+        d["x_" + v] = d[x] * d[v]
+    rows = []
+    for model, vs in (("renter share alone", ["renters"]), ("rent alone", ["rent"]), ("together", ["renters", "rent"])):
+        for c in ("other_metro", "far50", "far100"):
+            f = pf.feols(f"{c}_pct ~ {x} + {' + '.join(vs)} + {' + '.join('x_' + v for v in vs)} | cbsa", d,
+                         weights="movers", vcov={"CRV1": "cbsa"})
+            ci = f.confint()
+            rows += [{"model": model, "slope_varies_with": v, "outcome": c, "low_to_high_change": 20 / 3 * f.coef()["x_" + v],
+                      "ci_low": 20 / 3 * ci.loc["x_" + v].iloc[0], "ci_high": 20 / 3 * ci.loc["x_" + v].iloc[1],
+                      "p": f.pvalue()["x_" + v], "n_tracts": len(d)} for v in vs]
     return pd.DataFrame(rows)
 
 
@@ -318,7 +365,15 @@ if __name__ == "__main__":
     d.to_csv(tract_file, index=False)
     flows = pd.read_csv(WORK / "tract_inflows_by_year.csv", dtype={"tract": str})
     groups = {("all", "all"): d}
-    for k in GROUPINGS:
+    # Rent precision depends on the number of renters, so that sample is not split by renter share.
+    used = [k for k in GROUPINGS if sample == "all" or not k.startswith("renter")]
+    if sample == "all":
+        diff, joint = group_slopes(d, used), renter_vs_rent(d)
+        diff.to_csv(out / "group_differences.csv", index=False)
+        joint.to_csv(out / "renter_share_vs_rent.csv", index=False)
+        print(diff[diff.rent_group == "high minus low"].round(3).to_string(index=False))
+        print(joint.round(3).to_string(index=False))
+    for k in used:
         groups |= {(k, g): d[d[k] == g] for g in RENT_GROUPS}
     for s in groups.values():
         s.attrs = d.attrs

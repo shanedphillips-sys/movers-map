@@ -87,6 +87,9 @@ tr = pd.DataFrame(dec10, columns=["tract", "pop", "units"])[["tract"]]
 tr["B25064_001E"] = [None if i == 0 else 500 + 300 * (i % 3) for i in range(len(tr))]
 tr["B25064_001M"] = [400 if i == 1 else 30 for i in range(len(tr))]          # imprecise in 2006-10 only
 tr.to_csv(raw / "acs5_2010_tract_rent.csv", index=False)
+pd.DataFrame({"tract": tr.tract, "B25003_001E": 1000, "B25003_001M": 50, "B25003_003M": 50,
+              "B25003_003E": [200 + 300 * (i // 9 % 3) for i in range(len(tr))]}     # 20, 50 or 80% renters
+             ).to_csv(raw / "acs5_2010_tract_tenure.csv", index=False)
 tr["B25064_001E"] *= [1 + .1 * (1 + i // 3 % 3) for i in range(len(tr))]     # growth of 10, 20 or 30%
 tr["B25064_001M"] = [400 if i == 2 else 30 for i in range(len(tr))]          # imprecise in 2015-19 only
 tr["tract"] = tr.tract.str.replace("^46113", "46102", regex=True)
@@ -139,6 +142,9 @@ low = pd.read_csv(tmp / "out/rent_groups.csv").set_index(["grouping", "rent_grou
 assert low.max_value["tract_rent", "low"] == 500 and low.min_value["tract_rent", "high"] == 1100
 assert abs(low.max_value["metro_rent_growth", "low"] - 100 * (550 / 525 - 1)) < .01     # metros 0-5
 assert abs(low.max_value["tract_rent_growth", "high"] - 30) < .01
+assert low.max_value["renter_share", "low"] == 20 and low.min_value["renter_share", "high"] == 80
+dif = pd.read_csv(tmp / "out/group_differences.csv").set_index(["grouping", "outcome", "rent_group"]).pp_per_10pp_housing
+assert abs(dif["renter_share", "far100", "low"] - 10 * SLOPE) < .4 and abs(dif["renter_share", "far100", "high minus low"]) < .4
 assert low.loc["tract_rent"].tracts.sum() == METROS * TRACTS - 1
 r = r[r.rent_group == "all"].set_index(["housing_measure", "outcome", "model"])
 within = r.loc[("built2010_pct", "far100", "within metro"), "pp_per_10pp_housing"]

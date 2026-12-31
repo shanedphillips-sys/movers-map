@@ -69,6 +69,8 @@ SOURCES = [
      "Table B25064 - Median Gross Rent (metropolitan area)", f"{URL_ACS2019}/acsdt5y2019-b25064.dat"),
     ("U.S. Census Bureau", "2006-2010 American Community Survey 5-year estimates",
      "Table B25064 - Median Gross Rent (tract)", URL_ACS2010),
+    ("U.S. Census Bureau", "2006-2010 American Community Survey 5-year estimates",
+     "Table B25003 - Tenure (tract)", URL_ACS2010),
     ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
      "Table B25064 - Median Gross Rent (tract)", f"{URL_ACS2019}/acsdt5y2019-b25064.dat"),
     ("U.S. Census Bureau", "2006-2010 American Community Survey 5-year estimates",

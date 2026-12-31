@@ -116,6 +116,8 @@ if __name__ == "__main__":
     fetch_file(URL_CENPOP, RAW / "cenpop2010_bg.txt")
     fetch_file(URL_CBSA, RAW / "cbsa_2018.xls")
     fetch_acs2010(RAW / "acs5_2010_tract.csv", 95, {"B25001_001E": ("e", 7), "B25001_001M": ("m", 7)})
+    fetch_acs2010(RAW / "acs5_2010_tract_tenure.csv", 95,          # B25003 starts at field 11
+                  {"B25003_001E": ("e", 11), "B25003_001M": ("m", 11), "B25003_003E": ("e", 13), "B25003_003M": ("m", 13)})
     fetch_acs2010(RAW / "acs5_2010_tract_rent.csv", 98, {"B25064_001E": ("e", 54), "B25064_001M": ("m", 54)})
     # B25063 starts at field 30; its cells 3-23 are the cash-rent brackets.
     fetch_acs2010(RAW / "acs5_2010_tract_rent_dist.csv", 98,
