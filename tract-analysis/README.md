@@ -82,6 +82,7 @@ python 03_build_housing.py
 python 04_analyze.py                  # writes CSVs to output/
 python 05_figures.py
 python 06_post_stats.py               # simple totals for the blog post
+python 07_post_figures.py             # two extra charts for the blog post, in output/post/
 python 04_analyze.py --sample precise # tracts with precise rents; writes to output/precise_rents/
 python 05_figures.py --sample precise
 ```
