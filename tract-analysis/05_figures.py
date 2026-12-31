@@ -92,7 +92,7 @@ def fig_timing(t, who, note, rent, path):
         ax.set_title(title, loc="left", fontsize=10.5, weight="bold", pad=10)
         ax.axhline(0, color=MUTED, lw=.8)
         ax.axvline(2013.5, color=MUTED, lw=1)
-        ax.set_ylim(-.07 * top, top)        # same scale in every rent group
+        ax.set_ylim(-1.4 if top < 50 else -.07 * top, top)        # same scale in every rent group
         ax.text(2013.4, top, "before", ha="right", va="top", color=MUTED, fontsize=9)
         ax.text(2013.6, top, "after", ha="left", va="top", color=MUTED, fontsize=9)
         ax.yaxis.set_major_formatter(lambda v, _, u=unit: f"{v:+g}{u}" if v else "0")
