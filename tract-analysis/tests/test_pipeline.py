@@ -53,8 +53,9 @@ for i, c in enumerate(counties):
         built = metro_growth + rng.uniform(0, 20)
         tr = f"{t:06d}"
         base10.append((1000 if i % 2 else 12000, 50, c[:2], c[2:], tr))
+        late = rng.uniform(.2, .8)             # part of new units built 2014 or later
         units = 1000 / (1 - built / 100)      # so built2010_pct == built
-        end19.append((units, 50, units, .4 * built * units / 100, 10, .6 * built * units / 100, 10, recoded[i][:2], recoded[i][2:], tr))
+        end19.append((units, 50, units, late * built * units / 100, 10, (1 - late) * built * units / 100, 10, recoded[i][:2], recoded[i][2:], tr))
         share = (30 - 1.0 * metro_growth + SLOPE * built) / 100
         here, sib = c + tr + "1", c + tr + "2"
         far = counties[(i + 1) % METROS] + "0000011"
@@ -92,5 +93,8 @@ assert abs(within - 10 * SLOPE) < 0.4, within
 assert raw_est < within - 1, raw_est
 change = r.loc[("built2010_pct", "far100", "change, within metro"), "pp_per_10pp_housing"]
 assert abs(change - 10 * DRIFT) < 0.2, change
+tm = pd.read_csv(tmp / "out/timing.csv").set_index(["outcome", "built", "year"]).per_10pp
+assert abs(tm["far100_pct", "2014on", 2012] - 10 * SLOPE) < 0.5
+assert abs(tm["far100_pct", "2014on", 2013] - tm["far100_pct", "2014on", 2011] - 10 * DRIFT) < 0.5
 print(f"\nOK: planted 5.0, within-metro {within:.2f}, raw (confounded) {raw_est:.2f}; "
       f"planted change 2.0, got {change:.2f}")

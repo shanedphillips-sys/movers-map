@@ -39,8 +39,10 @@ def build():
     print(f"change = {yrs[-k:]} minus {yrs[:k]}")
 
     n0 = len(d)
-    d = d[d.cbsa.notna() & (d.units_base >= MIN_BASE_UNITS) & (d.movers >= MIN_MOVERS)].copy()
+    d = d[d.cbsa.notna() & (d.units_base >= MIN_BASE_UNITS) & (d.movers >= MIN_MOVERS)
+          & (d.units_end > 0)].copy()
     print(f"analysis sample: {len(d):,} metro tracts of {n0:,} matched tracts")
+    d.attrs["years"] = len(yrs)
     for h in HOUSING:       # winsorize: a handful of greenfield tracts grow by 1,000%+
         d[h + "_w"] = d[h].clip(*d[h].quantile([.01, .99]))
     return d
@@ -92,30 +94,65 @@ def robustness(d):
     return pd.DataFrame(rows)
 
 
-def deciles(d):
-    """Mover-weighted shares by decile of housing added, nationally and ranked within metro."""
-    out = []
-    for h in HOUSING:
-        for kind, rank in (("national", d[h].rank(pct=True, method="first")),
-                           ("within metro", d.groupby("cbsa")[h].rank(pct=True, method="first"))):
-            g = d.assign(decile=(rank * 10).clip(upper=9.999).astype(int) + 1).groupby("decile")
-            t = 100 * g[COUNTS].sum().div(g.movers.sum(), axis=0)
-            t.insert(0, "median_housing_pct", g[h].median())
-            t.insert(0, "tracts", g.size())
-            out.append(t.reset_index().assign(housing_measure=h, ranking=kind))
-    return pd.concat(out)
+def timing(d, flows):
+    """Did new housing come before the outsiders, or after?
+
+    For each year, regress that year's outcome on units built 2010-13 and 2014 or later
+    together. A slope on 2014-or-later housing in 2011-13 cannot be an effect of that housing.
+    log_movers is a check that MIGRATE registers new construction at all.
+    """
+    x = ["built2010_13_pct", "built2014on_pct"]
+    d = d.assign(**{v: d[v].clip(upper=d[v].quantile(.99)) for v in x})
+    rows = []
+    for year, f in flows.groupby("year"):
+        t = d[["tract", "cbsa"] + x].merge(shares(f).reset_index(), on="tract")
+        t = t[t.movers > 0].assign(log_movers=lambda v: 100 * np.log(v.movers))
+        for y in ("other_metro_pct", "far50_pct", "far100_pct", "log_movers"):
+            m = pf.feols(f"{y} ~ {' + '.join(x)} | cbsa", t, vcov={"CRV1": "cbsa"},
+                         weights=None if y == "log_movers" else "movers")
+            ci = m.confint()
+            rows += [{"year": year, "outcome": y, "built": v[5:-4], "per_10pp": 10 * m.coef()[v],
+                      "ci_low": 10 * ci.loc[v].iloc[0], "ci_high": 10 * ci.loc[v].iloc[1]} for v in x]
+    return pd.DataFrame(rows)
+
+
+def bins(d):
+    """Shares by % of units built since 2010.
+
+    pct     : share of all movers into the bin's tracts
+    metro_adj: average gap from the tract's own metro, added back to the overall share, so
+               bins are compared as if they had the same mix of metros
+    """
+    cuts = [-1, 0, 2, 5, 10, 20, 35, 100]
+    labels = ["0%", "0-2%", "2-5%", "5-10%", "10-20%", "20-35%", "35%+"]
+    d = d.assign(bin=pd.cut(d.built2010_pct, cuts, labels=labels))
+    rows = []
+    for c in COUNTS:
+        m = d.groupby("cbsa")[[c, "movers"]].transform("sum")
+        gap = d.movers * (d[c + "_pct"] - 100 * m[c] / m.movers)
+        g = d.assign(gap=gap).groupby("bin", observed=True)
+        t = pd.DataFrame({"tracts": g.size(), "movers_per_year": g.movers.sum() / d.attrs["years"],
+                          "pct": 100 * g[c].sum() / g.movers.sum(),
+                          "metro_adj": g.gap.sum() / g.movers.sum() + 100 * d[c].sum() / d.movers.sum()})
+        rows.append(t.reset_index().assign(outcome=c))
+    return pd.concat(rows)
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     d = build()
     d.to_csv(WORK / "tract_analysis_file.csv", index=False)
-    r, q = regressions(d), deciles(d)
+    r, q = regressions(d), bins(d)
     r.to_csv(OUT / "regressions.csv", index=False)
-    q.to_csv(OUT / "deciles.csv", index=False)
+    q.to_csv(OUT / "new_housing_bins.csv", index=False)
     pd.DataFrame(SOURCES, columns=["organization", "dataset", "detail", "link"]).to_csv(
         OUT / "sources.csv", index=False)
     rb = robustness(d)
     rb.to_csv(OUT / "robustness.csv", index=False)
+    flows = pd.read_csv(WORK / "tract_inflows_by_year.csv", dtype={"tract": str})
+    tm = timing(d, flows)
+    tm.to_csv(OUT / "timing.csv", index=False)
+    print(tm.pivot(index="year", columns=["outcome", "built"], values="per_10pp").round(2).to_string())
     print(r.round(3).to_string(index=False))
+    print(q[q.outcome.isin(["other_metro", "far50", "far100"])].round(1).to_string(index=False))
     print(rb.round(3).to_string(index=False))

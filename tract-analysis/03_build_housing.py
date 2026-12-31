@@ -38,6 +38,8 @@ if __name__ == "__main__":
         "units_added_net_moe": np.hypot(h.B25001_001M_base, h.B25001_001M_end),
         "units_built2010": built,
         "units_built2010_moe": np.hypot(h.B25034_002M, h.B25034_003M),
+        "built2010_13_pct": 100 * h.B25034_003E / h.B25034_001E.where(h.B25034_001E > 0),
+        "built2014on_pct": 100 * h.B25034_002E / h.B25034_001E.where(h.B25034_001E > 0),
         "net_growth_pct": 100 * (end - base) / base.where(base > 0),
         "built2010_pct": 100 * built / h.B25034_001E.where(h.B25034_001E > 0)})
     out.to_csv(WORK / "tract_housing.csv", index=False)

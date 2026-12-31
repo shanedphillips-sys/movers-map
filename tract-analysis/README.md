@@ -4,8 +4,29 @@ A tract-level companion to the movers map. The map compares *new vs. old housing
 ACS microdata; this compares *census tracts* by how many housing units they added, using
 MIGRATE's block-group-to-block-group migration flows.
 
-**Status: Census inputs are real and processed. MIGRATE is not downloaded yet, so there are no
-results; the flow code has been tested on synthetic data only.**
+## First results
+
+60,062 metro-area tracts, moves from 2010-11 through 2018-19.
+
+![Shares by new housing](output/fig1_new_housing_bins.png)
+
+- **Tracts with more new housing draw a larger share of movers from elsewhere, even within the
+  same metro.** From tracts with no post-2010 housing to those where it is 35%+ of units, the
+  share from another metro goes from 20% to 28%, from 50+ miles 20% to 27%, and from 100+ miles
+  17% to 23%.
+- Each 10 points of new housing goes with +2.7 points from another metro (95% CI 2.4-3.0), +2.3
+  from 50+ miles (2.0-2.6) and +2.1 from 100+ miles (1.8-2.4). This holds within counties,
+  unweighted, in larger and smaller metros, and with imprecise tracts dropped
+  (`output/robustness.csv`).
+- **The new housing does not appear to be what raised the outsider share.** Tracts with a lot of
+  housing built in 2014 or later already had a higher outsider share in 2011-13, and the gap
+  narrowed as the housing went up. With the early-years share held fixed, new housing no longer
+  predicts a higher late-years share.
+
+![Timing](output/fig2_timing.png)
+
+One reading: builders add housing in places that already attract newcomers, and it brings in more
+people of every kind, local movers slightly more than proportionally. This is not proof of that.
 
 ## Run
 
@@ -16,7 +37,8 @@ python 01_download_census.py          # Census files; no key needed
 python 01b_download_migrate.py        # needs an IPUMS API key; read the terms in that file first
 python 02_build_tract_inflows.py
 python 03_build_housing.py
-python 04_analyze.py                  # writes output/regressions.csv, deciles.csv, sources.csv
+python 04_analyze.py                  # writes CSVs to output/
+python 05_figures.py
 ```
 
 Use national, not state, MIGRATE files: an interstate move appears in both states' files.
@@ -48,7 +70,8 @@ tracts were renumbered after 2010 and are recoded in `common.py`; unmatched ones
 about 60% of tracts.
 
 **Comparisons**: pooled; within metro (metro fixed effects); and change in share from the first
-to the last third of years against housing added, within metro. Weighted by movers, standard
+to the last third of years against housing added, within metro. A timing test regresses each
+year's share on housing built 2010-13 and 2014-or-later together. Weighted by movers, standard
 errors clustered by metro.
 
 ## Caveats
@@ -56,7 +79,9 @@ errors clustered by metro.
 - MIGRATE is a *modeled* estimate that combines Infutor address histories with Census totals.
   Because it is fitted to Census population data, mover *counts* may rise with housing growth
   partly by construction. Shares should be less exposed, but this needs checking.
-- Infutor may capture people at newly built addresses less well.
+- Infutor may capture people at newly built addresses less well, or with a lag. If long-distance
+  movers into new homes are the ones missed, that would hide a real effect in the timing test.
+- Tracts building after 2014 may also have been building before 2010, which is not controlled for.
 - To protect privacy MIGRATE omits outflows from some origin block groups (under 0.63% a year).
 - Domestic moves only, and moves within a block group are not visible.
 - MIGRATE counts people; the original map counts households. Levels are not directly comparable.
@@ -74,3 +99,13 @@ errors clustered by metro.
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25034 - Year Structure Built](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25034.dat) |
 | U.S. Census Bureau | 2010 Census Centers of Population | [Block group file](https://www2.census.gov/geo/docs/reference/cenpop2010/blkgrp/CenPop2010_Mean_BG.txt) |
 | U.S. Census Bureau / OMB | CBSA delineations, September 2018 | [List 1](https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2018/delineation-files/list1_Sep_2018.xls) |
+
+**MIGRATE terms.** Academic, government or journalistic use only; no attempt to identify
+individuals; share the data only with people who have agreed to the terms; cite both:
+
+- Agostini, Young, Fitzpatrick, Garg, and Pierson. *Inferring Fine-Grained Migration Patterns across
+  the United States.* Nature Communications 17, 1265. 2026. https://doi.org/10.1038/s41467-025-68019-2
+- Agostini, Young, Fitzpatrick, Garg, and Pierson. *MIGRATE: Fine-Grained Migration Flows across the
+  United States: Version 1.0* [dataset]. Minneapolis, MN: IPUMS. 2026. https://doi.org/10.18128/D052.V1
+
+`data/` is kept out of git for this reason. `output/` holds only national summaries.
