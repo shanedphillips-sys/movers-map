@@ -11,6 +11,18 @@ OUT = Path(os.environ.get("TRACT_OUT_DIR", ROOT / "output"))
 
 BASE_ACS, END_ACS = 2010, 2019          # end years of the 5-year ACS files
 RENT_GROUPS = ("low", "middle", "high")
+# "precise" sample: tracts whose median rent has a 90% margin of error of at most this share of the
+# median in BOTH the 2006-10 and 2015-19 ACS.
+MAX_RENT_MOE_PCT = 10
+SAMPLES = ("all", "precise")
+
+
+def sample_paths(sample):
+    """(output folder, tract file) for a sample."""
+    if sample == "all":
+        return OUT, WORK / "tract_analysis_file.csv"
+    return OUT / "precise_rents", WORK / "tract_analysis_file_precise.csv"
+
 # Lower bounds of the B25063 gross-rent brackets. The 2006-10 table stops at "$2,000 or more".
 RENT_BRACKETS = (0, *range(100, 800, 50), 800, 900, 1000, 1250, 1500, 2000, 2500, 3000, 3500)
 DISTANCES = (50, 100)                   # miles

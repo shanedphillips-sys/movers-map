@@ -85,9 +85,10 @@ pd.DataFrame({"cbsa": [str(10000 + i) for i in range(METROS)], "median_rent": [5
 # Tract rents alternate low/middle/high within each metro; one tract has none.
 tr = pd.DataFrame(dec10, columns=["tract", "pop", "units"])[["tract"]]
 tr["B25064_001E"] = [None if i == 0 else 500 + 300 * (i % 3) for i in range(len(tr))]
-tr["B25064_001M"] = 50
+tr["B25064_001M"] = [400 if i == 1 else 30 for i in range(len(tr))]          # imprecise in 2006-10 only
 tr.to_csv(raw / "acs5_2010_tract_rent.csv", index=False)
 tr["B25064_001E"] *= [1 + .1 * (1 + i // 3 % 3) for i in range(len(tr))]     # growth of 10, 20 or 30%
+tr["B25064_001M"] = [400 if i == 2 else 30 for i in range(len(tr))]          # imprecise in 2015-19 only
 tr["tract"] = tr.tract.str.replace("^46113", "46102", regex=True)
 tr.to_csv(raw / "acs5_2019_tract_rent.csv", index=False)
 # Metro medians: all renters in one bracket. 2010 median = 525; 2019 = 500 + 10 * metro, built by
@@ -112,6 +113,17 @@ for y in YEARS:
 env = {**os.environ, "TRACT_DATA_DIR": str(tmp / "data"), "TRACT_OUT_DIR": str(tmp / "out")}
 for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py"):
     subprocess.run([sys.executable, str(ROOT / s)], env=env, check=True)
+
+subprocess.run([sys.executable, str(ROOT / "04_analyze.py"), "--sample", "precise"], env=env, check=True)
+
+p = pd.read_csv(tmp / "out/precise_rents/regressions.csv").set_index(["grouping", "rent_group", "outcome", "model"])
+p = p[p.housing_measure == "dec_growth_pct"].loc[("all", "all", "far100", "within metro")]
+assert p.n_tracts == METROS * TRACTS - 3        # no rent; imprecise early; imprecise late
+assert abs(p.pp_per_10pp_housing - 10 * SLOPE) < 0.4
+sens = pd.read_csv(tmp / "out/precise_rents/cutoff_slopes.csv", dtype={"max_moe_pct": str})
+sens = sens[(sens.outcome == "far100") & (sens.grouping == "tract_rent") & (sens.max_moe_pct == "10")].set_index("rent_group")
+assert abs(sens.pp_per_10pp_housing["high"] - sens.pp_per_10pp_housing["low"]
+           - sens.pp_per_10pp_housing["high minus low"]) < 1e-3
 
 w = pd.read_csv(tmp / "data/work/tract_inflows_by_year.csv", dtype={"tract": str})
 first = w[(w.tract == counties[0] + "000001") & (w.year == 2011)].iloc[0]

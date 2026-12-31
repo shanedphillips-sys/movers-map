@@ -36,11 +36,25 @@ Censuses.
 ![By rent growth](output/fig5_by_rent_growth.png)
 
 - **Rent growth separates places less than rent does.** Points from another metro per 10% housing growth:
-  1.3, 1.1 and 0.7 in metros with low, middle and high rent growth, though the low and high confidence
-  intervals just overlap (0.85-1.77 and 0.61-0.88). For tracts it is 0.9, 1.0 and 0.8.
+  1.3, 1.0 and 0.7 in metros with low, middle and high rent growth (high minus low: -0.56, 95% CI -1.04 to
+  -0.08). For tracts it is 0.9, 1.0 and 0.8 (high minus low: -0.12, -0.26 to 0.02).
 - Tracts with high rent growth draw 1-2 points more outsiders than other tracts at most levels of
   housing growth. Same charts for each group: [`output/metro_rent_growth/`](output/metro_rent_growth) and
   [`output/tract_rent_growth/`](output/tract_rent_growth).
+
+**Tracts with precise rents only.** [`output/precise_rents/`](output/precise_rents) repeats everything for the
+14,702 tracts whose median rent has a margin of error of 10% or less in both surveys.
+
+![At other cutoffs](output/precise_rents/fig6_cutoffs.png)
+
+- The main link holds and is a little stronger: +1.1 points from another metro per 10% growth (0.9-1.2),
+  against +0.9 for all tracts.
+- **Cleaner rents do not reveal a bigger split by tract rent growth**: 1.0, 1.1 and 0.9 in low-, middle- and
+  high-growth tracts (high minus low: -0.10, -0.34 to 0.15). This holds at every cutoff from 20% to 7.5%.
+- By metro rent growth the pattern is the same (1.6, 1.2, 0.9), but with fewer tracts the gap is no longer
+  clearly different from zero (-0.72, -1.55 to 0.12).
+- The split by rent *level* survives: 1.1, 0.9 and 0.6 in low-, middle- and high-rent tracts (high minus
+  low: -0.44, -0.74 to -0.14).
 
 One reading: builders add housing in places that already attract newcomers, and it brings in more
 people of every kind, local movers slightly more than proportionally. This is not proof of that.
@@ -57,6 +71,8 @@ python 02_build_tract_inflows.py
 python 03_build_housing.py
 python 04_analyze.py                  # writes CSVs to output/
 python 05_figures.py
+python 04_analyze.py --sample precise # tracts with precise rents; writes to output/precise_rents/
+python 05_figures.py --sample precise
 ```
 
 Use national, not state, MIGRATE files: an interstate move appears in both states' files.
@@ -108,6 +124,21 @@ published 2006-10 metro medians use older boundaries. The rebuilt 2015-19 median
 within 0.1%. For tract growth, 3,323 tracts are left out: too few renters in either survey, or a 2006-10
 median top-coded at $2,000+.
 
+**Precise-rent sample**: the 90% margin of error on table B25064 is at most 10% of the median in *both* surveys
+(`MAX_RENT_MOE_PCT` in `common.py`). Tract thirds are redrawn among the tracts kept; metro groups stay as they
+were. Precision follows the number of renters, more than the number of homes:
+
+| Largest margin allowed | Tracts | Median housing units | Median renters | Renter share | Typical error in rent growth |
+|---|---|---|---|---|---|
+| none | 60,082 | 1,710 | 412 | 25% | 20 points |
+| 20% | 35,788 | 1,818 | 588 | 34% | 15 |
+| 15% | 27,456 | 1,850 | 655 | 37% | 13 |
+| **10%** | **14,702** | **1,922** | **798** | **43%** | **10** |
+| 7.5% | 7,225 | 1,987 | 929 | 48% | 9 |
+
+So this sample leaves out many homeowner neighborhoods. Housing growth (8.6% against 8.1%) and the share
+of movers from another metro (22.3% against 22.9%) are close to the full sample's.
+
 **Comparisons**: pooled; within metro (metro fixed effects); and change in share from the first
 to the last third of years against housing added, within metro. A timing test regresses each
 year's share on housing built 2010-13 and 2014-or-later together. Weighted by movers, standard
@@ -128,8 +159,8 @@ errors clustered by metro.
   who rents first and then moves into new housing counts as local the second time.
 - Tract rents are survey estimates, so some tracts near a cutoff are in the wrong group. This is much worse
   for tract rent *growth*: the typical margin of error is about 20 percentage points, wider than the middle
-  third (17% to 33%), and 44% of tracts have a change within their margin of error. Real differences
-  between those groups are probably larger than shown.
+  third (17% to 33%), and 44% of tracts have a change within their margin of error. In the
+  precise-rent sample those fall to 10 points and 12%.
 - Rent growth covers the same years as the building, and new units can raise a tract's median rent directly.
 - Associations only: demand from outsiders can cause construction as well as follow it.
 
