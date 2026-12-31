@@ -156,7 +156,8 @@ for y in YEARS:
         z.writestr(f"migrate_omitted_{y}.csv", "GEOID\n")
 
 env = {**os.environ, "TRACT_DATA_DIR": str(tmp / "data"), "TRACT_OUT_DIR": str(tmp / "out")}
-for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py", "08_extensions.py", "10_build_flow_extras.py", "11_more_checks.py", "13_critique_checks.py"):
+for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py", "08_extensions.py", "10_build_flow_extras.py", "11_more_checks.py", "13_critique_checks.py",
+          "15_build_border_overlap.py", "16_fifty_miles.py"):
     subprocess.run([sys.executable, str(ROOT / s)], env=env, check=True)
 
 subprocess.run([sys.executable, str(ROOT / "04_analyze.py"), "--sample", "precise"], env=env, check=True)
@@ -237,5 +238,14 @@ s = pd.read_csv(c / "survey_timing.csv").query("sample == 'all' and when.str.con
 assert (s.estimate.abs() < .05).all(), s                                       # nobody's mix changed, so no share should move
 s = pd.read_csv(c / "place_type_totals.csv").set_index("tracts").n
 assert s["built-up (1+ homes per acre)"] + s["spread-out (under 1 home per acre)"] == s["all"]
+b = pd.read_csv(tmp / "data/work/flows_border.csv", dtype={"tract": str})
+assert abs(b.far50.sum() - b.far50_other_metro.sum()) < 1e-3 and b.other_metro_within25.sum() == 0 and b.far50_from_nonmetro.sum() == 0
+f5 = tmp / "out/fifty_miles"
+s = pd.read_csv(f5 / "slopes.csv").query("outcome == 'far50'").set_index("tracts").estimate
+assert abs(s["all"].iloc[0] - 10 * SLOPE) < .4, s
+x = pd.read_csv(f5 / "extra_movers_by_distance.csv").query("sample == 'all'").set_index("came_from").extra_movers_per_100_homes
+assert abs(x["more than 50 miles"] - 100 * DRIFT) < 1 and abs(x["within 5 miles"] + 100 * DRIFT) < 1, x        # planted drift swaps neighbors for people from afar
+s = pd.read_csv(f5 / "timing_gaps.csv").query("sample == 'all' and outcome == 'far50' and gap == 'grew 20%+ minus under 5%'").set_index("when").estimate
+assert abs(s.after - s.before - s.change) < 1e-6 and (s.isna().all() or s.change > 0), s
 print(f"\nOK: planted 5.0, within-metro {within:.2f}, raw (confounded) {raw_est:.2f}; "
       f"planted change 2.0, got {change:.2f}")

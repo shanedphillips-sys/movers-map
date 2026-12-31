@@ -210,6 +210,39 @@ from within the state (1.4 to 2.9). The share from another state did not clearly
 One reading: builders add housing where newcomers already want to live, and it brings in more people of every kind, including somewhat
 more from elsewhere. None of this proves cause.
 
+## The same questions using moves of more than 50 miles
+
+From `15_build_border_overlap.py`, `16_fifty_miles.py` and `17_fifty_mile_figures.py`; numbers are in [`output/fifty_miles/`](output/fifty_miles).
+A move between metros can be short for someone who lives near the border. Only MIGRATE has distance (straight lines between block-group population
+centers); the ACS has county, metro and state.
+
+**How much the two definitions differ** (`border_overlap.csv`). 17% of movers from another metro came 50 miles or less, and 9% came 25 or less. In the other direction, 14% of
+50-mile movers came from outside any metro, so the metro measure does not count them. About 23% of movers count as outsiders either way.
+
+![Growth](output/fifty_miles/growth.png)
+
+**The main result is about the same.** 22% of movers came more than 50 miles where housing grew 0-5%, and 26% where it grew 50%+: +0.7 points per 10% growth
+(0.6 to 0.8). It is 0.8 in tracts with 1+ homes per acre, 0.5 in others, and 0.4 holding density, rent, renters, apartments and students constant (`slopes.csv`).
+
+![Extra movers](output/fifty_miles/extra_movers.png)
+
+**Most of the additional movers came from within 50 miles, but the sources disagree on how many did not.** Per 100 homes added, MIGRATE has 28 more movers a year, 7 of them
+from more than 50 miles away: 25% (23 to 28), about the same as all movers (24%). The ACS's additional movers can be converted to miles with the share of each origin's movers who came
+50+ miles in MIGRATE (0.1% from the same county, 28% from elsewhere in the state, 92% from another state). That gives 29%, against 22% of all movers; with people from abroad, 33% against 26%.
+In tracts that built little in 2000-09 they are far apart: 18% in MIGRATE (14 to 21) and 34% in the ACS (38% with people from abroad).
+
+![Before and after](output/fifty_miles/before_after.png)
+
+**The gap was there early, and MIGRATE's shrank.** Between tracts that grew 20%+ and under 5% it went from 4.7 points in 2011-13 to 3.1 in 2017-19 (change -1.7, -2.0 to -1.4). By homes built in 2014
+or later (10%+ of homes against none), 6.4 to 4.3. Where little was built in 2000-09, 1.9 to 1.5 (-0.4, -0.9 to 0.1). The ACS's out-of-state gap grew instead (see above). On the one measure both
+have, another state, the ACS link with growth is about 1.5 times MIGRATE's (1.0 against 0.7 points per 10%), so MIGRATE may understate the 50-mile link too (`migrate_vs_survey_slopes.csv`).
+
+**Other differences from the metro version.** The gap between fast- and slow-growing metros is larger: 25% against 19% in 2011, 29% against 22% in 2019. By metro of origin it is 27% against 24%
+in 2019. Short moves across a metro border are 5% of all movers in slow-growing metros and 3% in fast-growing ones (`metro_definitions.csv`). High-rent tracts range from 24%
+to 27%. High-renter tracts go from 20% to 28%, the strongest link of any group (1.0 per 10% growth).
+
+![Metros](output/fifty_miles/metro_thirds.png)
+
 ## Run
 
 ```
@@ -231,6 +264,9 @@ python 11_more_checks.py              # who left, distance, after COVID, nearby 
 python 12_more_figures.py
 python 13_critique_checks.py          # tests meant to find weaknesses: extra movers, earlier trends, place types, exclusions
 python 14_critique_figures.py
+python 15_build_border_overlap.py     # third pass over MIGRATE: 50-mile moves against metro and state borders; about 5 minutes and 10 GB
+python 16_fifty_miles.py              # the main results with "outsider" meaning a move of more than 50 miles
+python 17_fifty_mile_figures.py
 python 04_analyze.py --sample precise # tracts with precise rents; writes to output/precise_rents/
 python 05_figures.py --sample precise
 ```
