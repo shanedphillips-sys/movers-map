@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 import requests
 
-from common import RAW, RENT_BRACKETS, URL_ACS2010, URL_ACS2019, URL_CBSA, URL_CENPOP
+from common import INCOME_BRACKETS, MOVER_ORIGINS, RAW, RENT_BRACKETS, URL_ACS2010, URL_ACS2019, URL_CBSA, URL_CENPOP
 
 STATE_DIRS = {
     "al": "Alabama", "ak": "Alaska", "az": "Arizona", "ar": "Arkansas", "ca": "California",
@@ -100,6 +100,23 @@ def fetch_rent2019():
         print("saved", dest.name, len(df), "tracts")
 
 
+def fetch_acs2019_extras():
+    """Income by where people lived a year ago (B07010) and housing built 2000-09 (B25034)."""
+    dest = RAW / "acs5_2019_tract_mover_income.csv"
+    if not dest.exists():
+        df = tracts2019("b07010")
+        # Each origin block has 11 cells: total, no income, with income, then 8 income brackets.
+        cells = {f"B07010_E{start + i:03d}": f"{origin}_{name}" for origin, start in MOVER_ORIGINS.items()
+                 for i, name in [(0, "total"), (1, "none")] + [(3 + j, f"i{lo}") for j, lo in enumerate(INCOME_BRACKETS)]}
+        df[list(cells)].rename(columns=cells).to_csv(dest)
+        print("saved", dest.name, len(df), "tracts")
+    dest = RAW / "acs5_2019_tract_built2000s.csv"
+    if not dest.exists():
+        df = tracts2019("b25034")
+        df.rename(columns={"B25034_E001": "units", "B25034_E004": "built2000_09"})[["units", "built2000_09"]].to_csv(dest)
+        print("saved", dest.name, len(df), "tracts")
+
+
 def fetch_rent(dest):
     """B25064 median gross rent for metro/micro areas; 2015-19 ACS uses the Sept 2018 CBSA codes."""
     if dest.exists():
@@ -124,4 +141,5 @@ if __name__ == "__main__":
                   {f"r{lo}": ("e", 32 + i) for i, lo in enumerate(RENT_BRACKETS[:21])})
     fetch_acs2019(RAW / "acs5_2019_tract.csv")
     fetch_rent2019()
+    fetch_acs2019_extras()
     fetch_rent(RAW / "acs5_2019_metro_rent.csv")

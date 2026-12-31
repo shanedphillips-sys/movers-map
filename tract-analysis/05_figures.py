@@ -61,7 +61,7 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "text.color"
                      "xtick.major.size": 0, "ytick.major.size": 0})
 
 
-def finish(fig, title, sub, note, path, bottom, housing=CENSUS, rent="", width=150):
+def finish(fig, title, sub, note, path, bottom, housing=CENSUS, rent="", width=150, left=.07):
     if SAMPLE == "precise":
         sub += PRECISE_SUB
         if "B25064 - Median Gross Rent, by tract (https://www2.census.gov/programs-surveys/acs/summary_file/2010/ and" not in rent:
@@ -78,7 +78,7 @@ def finish(fig, title, sub, note, path, bottom, housing=CENSUS, rent="", width=1
     fig.text(.06, 1 - .25 / h, title, fontsize=14, weight="bold", va="top")
     fig.text(.06, 1 - .64 / h, sub, fontsize=10, color=MUTED, va="top")
     fig.text(.06, .1 / h, text, fontsize=7, color=MUTED, va="bottom", linespacing=1.35)
-    fig.subplots_adjust(left=.07, right=.97, top=1 - 1.35 / h, bottom=bottom / h)
+    fig.subplots_adjust(left=left, right=.97, top=1 - 1.35 / h, bottom=bottom / h)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=170, facecolor="white")
     plt.close(fig)

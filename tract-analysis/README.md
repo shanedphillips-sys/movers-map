@@ -66,6 +66,37 @@ Censuses.
 - The split by rent *level* survives: 1.1, 0.9 and 0.6 in low-, middle- and high-rent tracts (high minus
   low: -0.44, -0.74 to -0.14).
 
+## Four checks on the result
+
+From `08_extensions.py`; numbers are in [`output/extensions/`](output/extensions).
+
+![Income](output/extensions/income.png)
+
+- **Newcomers to growing neighborhoods earn more, but so does everyone else there.** Between neighborhoods that did not grow
+  and those growing 50%+, the share with personal income of $75,000+ goes from 12% to 22% for people from another state, 10%
+  to 19% for people who moved within the county, and 14% to 24% for people who did not move.
+- The gap between out-of-state and same-county movers barely changes: +0.15 points per 10% growth (0.02 to 0.29). For arrivals
+  from any other county or state it is +0.02 (-0.10 to 0.13).
+
+![Before and after](output/extensions/before_and_after.png)
+
+- **The timing result is not explained by earlier building.** In 21,407 tracts with little building in 2000-13, those with more
+  housing built in 2014 or later already drew more outsiders in 2011-13 (+2.9 to +3.7 points per 10 points of housing), and
+  the gap was +2.2 in 2019. The change from the first three to the last three years is -0.7 (-1.2 to -0.2).
+
+![Places](output/extensions/places.png)
+
+- **The pattern appears in every region, metro size and metro growth group**, and is about twice as strong in slow-growing metros.
+  The early gap narrowed in all four regions. In metros under 100,000 homes it did not (+2.0 to +2.7).
+
+![Metros](output/extensions/metro_thirds.png)
+
+- **Between metros the evidence is mixed.** Metros that grew 10% more drew 3.2 points more movers from other metros (1.9 to 4.5; 1.9
+  within regions). The gap between fast- and slow-growing thirds was already about 3 points in 2011 and was the same in 2019.
+- But in a regression, metros with more housing built in 2014 or later did see their outsider share rise more (+8.7 points per 10
+  points of housing, 4.1 to 13.3). Controlling for building in 2000-09 cuts that to +2.8 (-2.0 to 7.6). Metro comparisons
+  cannot remove differences in demand, so they say less about cause than the within-metro ones.
+
 One reading: builders add housing in places that already attract newcomers, and it brings in more
 people of every kind, local movers slightly more than proportionally. This is not proof of that.
 
@@ -83,6 +114,8 @@ python 04_analyze.py                  # writes CSVs to output/
 python 05_figures.py
 python 06_post_stats.py               # simple totals for the blog post
 python 07_post_figures.py             # two extra charts for the blog post, in output/post/
+python 08_extensions.py               # income, cleaner timing, regions, metros
+python 09_extension_figures.py
 python 04_analyze.py --sample precise # tracts with precise rents; writes to output/precise_rents/
 python 05_figures.py --sample precise
 ```
@@ -167,7 +200,10 @@ errors clustered by metro.
   partly by construction. Shares should be less exposed, but this needs checking.
 - Infutor may capture people at newly built addresses less well, or with a lag. If long-distance
   movers into new homes are the ones missed, that would hide a real effect in the timing test.
-- Tracts building after 2014 may also have been building before 2010, which is not controlled for.
+- Tracts building after 2014 may also have been building before 2010. `fig2_timing.png` does not control for this;
+  `extensions/before_and_after.png` does.
+- In the income data, "did not move" means in the past year, so in growing tracts it includes people who arrived earlier in
+  the decade. The table gives counties and states, not metros, and personal rather than household income.
 - To protect privacy MIGRATE omits outflows from some origin block groups (under 0.63% a year).
 - Domestic moves only, and moves within a block group are not visible.
 - MIGRATE counts people; the original map counts households. Levels are not directly comparable.
@@ -197,6 +233,7 @@ errors clustered by metro.
 | U.S. Census Bureau | 2006-2010 ACS 5-year | [Table B25001 - Housing Units](https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/5_year_seq_by_state/) |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25001 - Housing Units](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25001.dat) |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25034 - Year Structure Built](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25034.dat) |
+| U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B07010 - Geographical Mobility in the Past Year by Individual Income](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b07010.dat), by tract |
 | U.S. Census Bureau | 2010 Census Centers of Population | [Block group file](https://www2.census.gov/geo/docs/reference/cenpop2010/blkgrp/CenPop2010_Mean_BG.txt) |
 | U.S. Census Bureau / OMB | CBSA delineations, September 2018 | [List 1](https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2018/delineation-files/list1_Sep_2018.xls) |
 

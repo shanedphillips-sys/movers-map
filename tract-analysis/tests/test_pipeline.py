@@ -96,7 +96,7 @@ tr["tract"] = tr.tract.str.replace("^46113", "46102", regex=True)
 tr.to_csv(raw / "acs5_2019_tract_rent.csv", index=False)
 # Metro medians: all renters in one bracket. 2010 median = 525; 2019 = 500 + 10 * metro, built by
 # splitting renters between the brackets below, at and above it.
-from common import RENT_BRACKETS
+from common import INCOME_BRACKETS, MOVER_ORIGINS, RENT_BRACKETS
 for yr, k in ((2010, 21), (2019, len(RENT_BRACKETS))):
     dist = pd.DataFrame(0.0, index=tr.tract, columns=[f"r{b}" for b in RENT_BRACKETS[:k]])
     for i, c in enumerate(recoded):
@@ -107,6 +107,18 @@ for yr, k in ((2010, 21), (2019, len(RENT_BRACKETS))):
         dist.loc[rows, f"r{lo}"] = 100
         dist.loc[rows, "r1500"], dist.loc[rows, f"r{lo - 50}"] = 100 * f, 100 * (1 - f)
     dist.to_csv(raw / f"acs5_{yr}_tract_rent_dist.csv")
+# Income by origin: arrivals and local movers both get richer by .3 points per point of housing built;
+# people from other states by .5. Nobody else changes. No housing from the 2000s.
+built = np.array([r[0] / 1000 for r in end19])
+built = 100 * (1 - 1 / built)
+inc = {}
+for o in MOVER_ORIGINS:
+    pct = 10 + {"same_county": .3, "other_county": .3, "other_state": .5}.get(o, 0) * built
+    inc.update({f"{o}_total": 1000 + 0 * built, f"{o}_none": 0 * built, f"{o}_i75000": 10 * pct})
+    inc.update({f"{o}_i{lo}": (1000 - 10 * pct) * (lo == 25000) for lo in INCOME_BRACKETS[:-1]})
+geo = pd.Series([r[7] + r[8] + r[9] for r in end19], name="tract")
+pd.DataFrame(inc).set_index(geo).to_csv(raw / "acs5_2019_tract_mover_income.csv")
+pd.DataFrame({"units": 1000, "built2000_09": 0}, index=geo).to_csv(raw / "acs5_2019_tract_built2000s.csv")
 fl = pd.DataFrame(flows, columns=["year", "Origin", "Destination", "Flow"])
 for y in YEARS:
     with zipfile.ZipFile(raw / "migrate" / f"migrate_{y}.zip", "w") as z:
@@ -114,7 +126,7 @@ for y in YEARS:
         z.writestr(f"migrate_omitted_{y}.csv", "GEOID\n")
 
 env = {**os.environ, "TRACT_DATA_DIR": str(tmp / "data"), "TRACT_OUT_DIR": str(tmp / "out")}
-for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py"):
+for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py", "08_extensions.py"):
     subprocess.run([sys.executable, str(ROOT / s)], env=env, check=True)
 
 subprocess.run([sys.executable, str(ROOT / "04_analyze.py"), "--sample", "precise"], env=env, check=True)
@@ -160,5 +172,18 @@ dec = r.loc[("dec_growth_pct", "far100", "within metro"), "pp_per_10pp_housing"]
 assert abs(dec - 10 * SLOPE) < 0.4, dec
 h = pd.read_csv(tmp / "data/work/tract_housing.csv")
 assert abs(h.units2020.sum() - sum(b[2] for b in blk20)) < 1e-3     # crosswalk loses no units
+x = tmp / "out/extensions"
+s = pd.read_csv(x / "income_slopes.csv").set_index("moved_from").estimate
+# Capping the top and bottom 1% of growth moves these slightly.
+assert abs(s["same_county"] - 3) < .05 and abs(s["other_state"] - 5) < .05 and abs(s["stayed"]) < .05
+assert abs(s["moved_in"] - 4) < .05 and abs(s["other_state minus same_county"] - 2) < .05
+v = pd.read_csv(x / "income_levels.csv").query("moved_from == 'stayed' and housing_growth == 'All'").iloc[0]
+assert abs(v.pct_75k - 10) < 1e-6 and abs(v.median_income - (25000 + 10000 * 500 / 900)) < 1    # 100 of 1,000 are at $75k+
+ct = pd.read_csv(x / "clean_timing.csv").set_index(["sample", "outcome", "year"]).estimate
+assert abs(ct["all", "far100", 2012] - tm["far100_pct", "2014on", 2012]) < .3
+pl = pd.read_csv(x / "places.csv").set_index(["group", "outcome"])
+assert abs(pl.estimate["Fast-growing", "far100"] - 10 * SLOPE) < .5
+mt = pd.read_csv(x / "metro_tests.csv").query("outcome == 'far100' and test == 'share vs growth' and weights == 'movers'").iloc[0]
+assert abs(mt.estimate - 10 * (SLOPE - 1)) < .5, mt.estimate           # between metros the planted link is negative
 print(f"\nOK: planted 5.0, within-metro {within:.2f}, raw (confounded) {raw_est:.2f}; "
       f"planted change 2.0, got {change:.2f}")

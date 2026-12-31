@@ -11,6 +11,9 @@ OUT = Path(os.environ.get("TRACT_OUT_DIR", ROOT / "output"))
 
 BASE_ACS, END_ACS = 2010, 2019          # end years of the 5-year ACS files
 RENT_GROUPS = ("low", "middle", "high")
+# Table B07010: first cell of each "where they lived a year ago" block, and lower bounds of its income brackets.
+MOVER_ORIGINS = {"stayed": 12, "same_county": 23, "other_county": 34, "other_state": 45, "abroad": 56}
+INCOME_BRACKETS = (0, 10000, 15000, 25000, 35000, 50000, 65000, 75000)
 # "precise" sample: tracts whose median rent has a 90% margin of error of at most this share of the
 # median in BOTH the 2006-10 and 2015-19 ACS.
 MAX_RENT_MOE_PCT = 10
@@ -78,6 +81,9 @@ SOURCES = [
     ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
      "Table B25063 - Gross Rent (tract, summed to metropolitan areas)",
      f"{URL_ACS2019}/acsdt5y2019-b25063.dat"),
+    ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
+     "Table B07010 - Geographical Mobility in the Past Year by Individual Income (tract)",
+     f"{URL_ACS2019}/acsdt5y2019-b07010.dat"),
     ("U.S. Census Bureau", "2010 Census Centers of Population",
      "Mean center of population by block group", URL_CENPOP),
     ("U.S. Census Bureau / OMB", "Core Based Statistical Area delineations, September 2018",
