@@ -1,49 +1,81 @@
-"""Download the Census inputs. MIGRATE itself needs an IPUMS login; see README."""
-import json
-import os
+"""Download the Census inputs (no API key needed). MIGRATE needs an IPUMS login; see README."""
+import csv
+import io
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 import requests
 
-from common import BASE_ACS, END_ACS, RAW, STATES, URL_ACS, URL_CBSA, URL_CENPOP
+from common import RAW, URL_ACS2010, URL_ACS2019, URL_CBSA, URL_CENPOP
 
-# B25034 in the 2015-19 ACS: _002 = built 2014 or later, _003 = built 2010 to 2013.
-ACS_VARS = {BASE_ACS: ["B25001_001E", "B25001_001M"],
-            END_ACS: ["B25001_001E", "B25001_001M", "B25034_001E",
-                      "B25034_002E", "B25034_002M", "B25034_003E", "B25034_003M"]}
+STATE_DIRS = {
+    "al": "Alabama", "ak": "Alaska", "az": "Arizona", "ar": "Arkansas", "ca": "California",
+    "co": "Colorado", "ct": "Connecticut", "de": "Delaware", "dc": "DistrictOfColumbia",
+    "fl": "Florida", "ga": "Georgia", "hi": "Hawaii", "id": "Idaho", "il": "Illinois",
+    "in": "Indiana", "ia": "Iowa", "ks": "Kansas", "ky": "Kentucky", "la": "Louisiana",
+    "me": "Maine", "md": "Maryland", "ma": "Massachusetts", "mi": "Michigan", "mn": "Minnesota",
+    "ms": "Mississippi", "mo": "Missouri", "mt": "Montana", "ne": "Nebraska", "nv": "Nevada",
+    "nh": "NewHampshire", "nj": "NewJersey", "nm": "NewMexico", "ny": "NewYork",
+    "nc": "NorthCarolina", "nd": "NorthDakota", "oh": "Ohio", "ok": "Oklahoma", "or": "Oregon",
+    "pa": "Pennsylvania", "ri": "RhodeIsland", "sc": "SouthCarolina", "sd": "SouthDakota",
+    "tn": "Tennessee", "tx": "Texas", "ut": "Utah", "vt": "Vermont", "va": "Virginia",
+    "wa": "Washington", "wv": "WestVirginia", "wi": "Wisconsin", "wy": "Wyoming"}
+
+
+def get(url):
+    r = requests.get(url, timeout=180)
+    r.raise_for_status()
+    return r.content
 
 
 def fetch_file(url, dest):
-    if dest.exists():
-        return
-    r = requests.get(url, timeout=120)
-    r.raise_for_status()
-    dest.write_bytes(r.content)
-    print("saved", dest.name, len(r.content))
+    if not dest.exists():
+        dest.write_bytes(get(url))
+        print("saved", dest.name)
 
 
-def fetch_acs(year, variables):
-    dest = RAW / f"acs5_{year}_tract.csv"
+def acs2010_state(st):
+    """B25001 is the first table (field 7) of sequence 95 in the 2006-10 summary file."""
+    base = f"{URL_ACS2010}/{STATE_DIRS[st]}/Tracts_Block_Groups_Only"
+    z = zipfile.ZipFile(io.BytesIO(get(f"{base}/20105{st}0095000.zip")))
+    cols = {}
+    for kind, name in (("e", "B25001_001E"), ("m", "B25001_001M")):
+        rows = csv.reader(io.TextIOWrapper(z.open(f"{kind}20105{st}0095000.txt")))
+        cols[name] = {r[5]: r[6] for r in rows}
+    geo = csv.reader(io.StringIO(get(f"{base}/g20105{st}.csv").decode("latin-1")))
+    out = []
+    for r in geo:
+        geoid = next((v for v in r if v.startswith("14000US")), None)   # summary level 140 = tract
+        if geoid:
+            out.append((geoid[7:], cols["B25001_001E"].get(r[4]), cols["B25001_001M"].get(r[4])))
+    return pd.DataFrame(out, columns=["tract", "B25001_001E", "B25001_001M"])
+
+
+def fetch_acs2010(dest):
     if dest.exists():
         return
-    frames = []
-    for st in STATES:
-        params = {"get": ",".join(variables), "for": "tract:*", "in": f"state:{st} county:*"}
-        if os.environ.get("CENSUS_API_KEY"):
-            params["key"] = os.environ["CENSUS_API_KEY"]
-        r = requests.get(URL_ACS.format(year=year), params=params, timeout=120)
-        try:
-            r.raise_for_status()
-            rows = r.json()
-        except (requests.HTTPError, json.JSONDecodeError):
-            # Do not print the URL: it can contain the API key.
-            raise SystemExit(f"Census API failed for {year}, state {st}: HTTP {r.status_code}. "
-                             "If it asks for a key, set CENSUS_API_KEY.") from None
-        frames.append(pd.DataFrame(rows[1:], columns=rows[0]))
-    df = pd.concat(frames)
-    df.insert(0, "tract", df.state + df.county + df.tract)
-    df = df.loc[:, ~df.columns.duplicated()].drop(columns=["state", "county"])
+    with ThreadPoolExecutor(6) as ex:
+        df = pd.concat(ex.map(acs2010_state, STATE_DIRS))
     df.to_csv(dest, index=False)
+    print("saved", dest.name, len(df), "tracts")
+
+
+def fetch_acs2019(dest):
+    """B25034: _002 = built 2014 or later, _003 = built 2010 to 2013."""
+    if dest.exists():
+        return
+    want = {"b25001": ["B25001_E001", "B25001_M001"],
+            "b25034": ["B25034_E001", "B25034_E002", "B25034_M002", "B25034_E003", "B25034_M003"]}
+    parts = []
+    for table, cols in want.items():
+        df = pd.read_csv(io.BytesIO(get(f"{URL_ACS2019}/acsdt5y2019-{table}.dat")), sep="|", dtype=str)
+        df = df[df.GEO_ID.str.startswith("1400000US") & ~df.GEO_ID.str.startswith("1400000US72")]
+        df["tract"] = df.GEO_ID.str[9:]
+        # B25001_E001 -> B25001_001E, the more familiar Census API spelling.
+        parts.append(df.set_index("tract")[cols].rename(columns=lambda c: f"{c[:7]}{c[8:]}{c[7]}"))
+    df = parts[0].join(parts[1], how="outer", validate="1:1")
+    df.to_csv(dest)
     print("saved", dest.name, len(df), "tracts")
 
 
@@ -51,5 +83,5 @@ if __name__ == "__main__":
     RAW.mkdir(parents=True, exist_ok=True)
     fetch_file(URL_CENPOP, RAW / "cenpop2010_bg.txt")
     fetch_file(URL_CBSA, RAW / "cbsa_2018.xls")
-    for yr, v in ACS_VARS.items():
-        fetch_acs(yr, v)
+    fetch_acs2010(RAW / "acs5_2010_tract.csv")
+    fetch_acs2019(RAW / "acs5_2019_tract.csv")

@@ -14,28 +14,30 @@ DISTANCES = (50, 100)                   # miles
 MIN_BASE_UNITS = 200                    # drop tracts with almost no housing at baseline
 MIN_MOVERS = 100                        # drop tracts with almost no in-movers, all years pooled
 
-STATES = [f"{i:02d}" for i in range(1, 57) if i not in (3, 7, 14, 43, 52)]  # 50 states + DC
-
 # Counties renamed or merged between the 2010 Census and the 2015-19 ACS.
 COUNTY_RECODE = {"46113": "46102",      # Shannon -> Oglala Lakota, SD
                  "02270": "02158",      # Wade Hampton -> Kusilvak, AK
                  "51515": "51019"}      # Bedford city -> Bedford County, VA
 
+URL_MIGRATE = "https://api.ipums.org/supplemental-data/nhgis/migrate/{year}/migrate_{year}.zip"
+MIGRATE_YEARS = range(2011, 2020)       # file for year t = moves between t-1 and t
 URL_CENPOP = "https://www2.census.gov/geo/docs/reference/cenpop2010/blkgrp/CenPop2010_Mean_BG.txt"
 URL_CBSA = ("https://www2.census.gov/programs-surveys/metro-micro/geographies/"
             "reference-files/2018/delineation-files/list1_Sep_2018.xls")
-URL_ACS = "https://api.census.gov/data/{year}/acs/acs5"
+_SF = "https://www2.census.gov/programs-surveys/acs/summary_file"
+URL_ACS2010 = f"{_SF}/2010/data/5_year_seq_by_state"
+URL_ACS2019 = f"{_SF}/2019/prototype/5YRData"
 
 # (organization, dataset, detail, link)
 SOURCES = [
     ("IPUMS NHGIS / Cornell Tech", "MIGRATE: Fine-Grained Migration Flows, 2010-2019",
      "Annual person flows between 2010 census block groups", "https://www.nhgis.org/migrate"),
     ("U.S. Census Bureau", "2006-2010 American Community Survey 5-year estimates",
-     "Table B25001 - Housing Units (tract)", "https://api.census.gov/data/2010/acs/acs5/groups/B25001.html"),
+     "Table B25001 - Housing Units (tract)", URL_ACS2010),
     ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
-     "Table B25001 - Housing Units (tract)", "https://api.census.gov/data/2019/acs/acs5/groups/B25001.html"),
+     "Table B25001 - Housing Units (tract)", f"{URL_ACS2019}/acsdt5y2019-b25001.dat"),
     ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
-     "Table B25034 - Year Structure Built (tract)", "https://api.census.gov/data/2019/acs/acs5/groups/B25034.html"),
+     "Table B25034 - Year Structure Built (tract)", f"{URL_ACS2019}/acsdt5y2019-b25034.dat"),
     ("U.S. Census Bureau", "2010 Census Centers of Population",
      "Mean center of population by block group", URL_CENPOP),
     ("U.S. Census Bureau / OMB", "Core Based Statistical Area delineations, September 2018",
@@ -43,7 +45,19 @@ SOURCES = [
 ]
 
 
-def recode_county(geoid):
-    """Apply COUNTY_RECODE to a pandas Series of GEOIDs of any length >= 5."""
-    county = geoid.str[:5]
-    return county.replace(COUNTY_RECODE) + geoid.str[5:]
+# Tracts renumbered without a boundary change after the 2010 Census (AZ Pima; NY Madison, Oneida).
+# 06037930401 -> 06037137000 is left out on purpose: its housing count nearly doubled, which
+# points to a boundary change. 36085008900 has no 2015-19 counterpart.
+TRACT_RECODE = {
+    "04019002701": "04019002704", "04019002903": "04019002906", "04019410501": "04019004118",
+    "04019410502": "04019004121", "04019410503": "04019004125", "04019470400": "04019005200",
+    "04019470500": "04019005300", "36053940101": "36053030101", "36053940102": "36053030102",
+    "36053940103": "36053030103", "36053940200": "36053030200", "36053940300": "36053030300",
+    "36053940401": "36053030401", "36053940403": "36053030403", "36053940600": "36053030600",
+    "36053940700": "36053030402", "36065940000": "36065024800", "36065940100": "36065024700",
+    "36065940200": "36065024900"}
+
+
+def recode_tract(geoid):
+    """Move a pandas Series of 2010 tract GEOIDs onto the 2015-19 ACS numbering."""
+    return (geoid.str[:5].replace(COUNTY_RECODE) + geoid.str[5:]).replace(TRACT_RECODE)

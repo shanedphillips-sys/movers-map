@@ -9,7 +9,7 @@ import sys
 import duckdb
 import pandas as pd
 
-from common import DISTANCES, MIGRATE_DIR, RAW, WORK, recode_county
+from common import DISTANCES, MIGRATE_DIR, RAW, WORK, recode_tract
 
 # Column names are matched, not assumed. An ambiguous header stops the script.
 PATTERNS = {"origin": r"orig|from|source|geoid_?o|_o$|_i$",
@@ -33,19 +33,19 @@ def detect_columns(con, path):
 
 
 def file_year(path):
-    """First year of the flow period, e.g. ..._2010_2011.csv -> 2010."""
+    """MIGRATE reference year t (moves between t-1 and t), e.g. migrate_2011.csv -> 2011."""
     years = [int(y) for y in re.findall(r"(?<!\d)20[12]\d(?!\d)", path.name)]
     if not years:
         raise SystemExit(f"No year in file name {path.name}")
-    return min(years)
+    return max(years)
 
 
 def load_geography(con):
     bg = pd.read_csv(RAW / "cenpop2010_bg.txt", dtype=str, encoding="utf-8-sig")
     bg.columns = [c.strip().upper() for c in bg.columns]
     bg["bg"] = bg.STATEFP + bg.COUNTYFP + bg.TRACTCE + bg.BLKGRPCE
-    bg["county"] = recode_county(bg.bg).str[:5]
-    bg["tract"] = recode_county(bg.bg).str[:11]
+    bg["tract"] = recode_tract(bg.bg.str[:11])
+    bg["county"] = bg.tract.str[:5]
     bg["lat"], bg["lon"] = bg.LATITUDE.astype(float), bg.LONGITUDE.astype(float)
 
     cb = pd.read_excel(RAW / "cbsa_2018.xls", header=2, dtype=str).dropna(subset=["FIPS County Code"])

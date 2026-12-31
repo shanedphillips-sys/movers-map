@@ -6,12 +6,12 @@ net_growth_pct: change in total units, 2006-10 to 2015-19, as % of 2006-10 units
 import numpy as np
 import pandas as pd
 
-from common import BASE_ACS, END_ACS, RAW, WORK, recode_county
+from common import BASE_ACS, END_ACS, RAW, WORK, recode_tract
 
 
 def load(year):
     df = pd.read_csv(RAW / f"acs5_{year}_tract.csv", dtype={"tract": str})
-    df["tract"] = recode_county(df.tract)
+    df["tract"] = recode_tract(df.tract)
     num = df.columns.drop("tract")
     # Large negative codes are ACS annotations (e.g. -555555555 = controlled, no sampling error).
     df[num] = df[num].apply(pd.to_numeric)

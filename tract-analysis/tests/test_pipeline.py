@@ -76,7 +76,7 @@ for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py"):
     subprocess.run([sys.executable, str(ROOT / s)], env=env, check=True)
 
 w = pd.read_csv(tmp / "data/work/tract_inflows_by_year.csv", dtype={"tract": str})
-first = w[(w.tract == counties[0] + "000001") & (w.year == 2010)].iloc[0]
+first = w[(w.tract == counties[0] + "000001") & (w.year == 2011)].iloc[0]
 assert abs(first.movers - 1500) < 1e-6                              # diagonal excluded
 assert abs(first.outside_metro - first.other_metro - 500) < 1e-6    # non-metro origin split out
 assert abs(first.far50 - first.other_metro) < 1e-6                  # 21-mile move is not >50
