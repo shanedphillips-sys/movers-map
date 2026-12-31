@@ -1,0 +1,93 @@
+"""End-to-end check on SYNTHETIC data: python tests/test_pipeline.py
+
+Builds a toy country, plants a known within-metro effect plus a metro-level
+confounder, runs scripts 02-04 on it, and checks the answers.
+"""
+import io
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+rng = np.random.default_rng(1)
+tmp = Path(tempfile.mkdtemp())
+raw = tmp / "data" / "raw"
+(raw / "migrate").mkdir(parents=True)
+(tmp / "data" / "work").mkdir()
+
+# 20 metros (one county each, ~138 miles apart along a line) + a non-metro county.
+# County 46113 also checks the county recode.
+METROS, TRACTS, SLOPE, DRIFT = 20, 40, 0.5, 0.2
+YEARS = (2010, 2011, 2012)
+counties = [f"01{2 * i + 1:03d}" for i in range(METROS - 1)] + ["46113"]
+bgs = [(c, f"{t:06d}", str(b), 32 + 2 * i, -90 + t * .002 + b * .0005)
+       for i, c in enumerate(counties) for t in range(1, TRACTS + 1) for b in (1, 2)]
+bgs.append(("56001", "000001", "1", 32.3, -90.0))      # non-metro, ~21 miles from metro 0
+pd.DataFrame([(c[:2], c[2:], t, b, 1000, f"+{la}", lo) for c, t, b, la, lo in bgs],
+             columns=["STATEFP", "COUNTYFP", "TRACTCE", "BLKGRPCE", "POPULATION", "LATITUDE", "LONGITUDE"]
+             ).to_csv(raw / "cenpop2010_bg.txt", index=False, encoding="utf-8-sig")
+
+recoded = counties[:-1] + ["46102"]
+cb = pd.DataFrame({"CBSA Code": [str(10000 + i) for i in range(METROS)] + ["99999"],
+                   "CBSA Title": [f"Metro {i}" for i in range(METROS)] + ["Micro"],
+                   "Metropolitan/Micropolitan Statistical Area":
+                       ["Metropolitan Statistical Area"] * METROS + ["Micropolitan Statistical Area"],
+                   "FIPS State Code": [c[:2] for c in recoded] + ["56"],
+                   "FIPS County Code": [c[2:] for c in recoded] + ["001"]})
+buf = io.BytesIO()
+cb.to_excel(buf, index=False, startrow=2)
+(raw / "cbsa_2018.xls").write_bytes(buf.getvalue())
+
+# Housing: metros differ in growth, and high-growth metros get a NEGATIVE metro-level
+# shift, so the pooled slope is wrong and only the within-metro slope recovers SLOPE.
+base10, end19, flows = [], [], []
+for i, c in enumerate(counties):
+    metro_growth = i
+    for t in range(1, TRACTS + 1):
+        built = metro_growth + rng.uniform(0, 20)
+        tr = f"{t:06d}"
+        base10.append((1000, 50, c[:2], c[2:], tr))
+        units = 1000 / (1 - built / 100)      # so built2010_pct == built
+        end19.append((units, 50, units, .4 * built * units / 100, 10, .6 * built * units / 100, 10, recoded[i][:2], recoded[i][2:], tr))
+        share = (30 - 1.0 * metro_growth + SLOPE * built) / 100
+        here, sib = c + tr + "1", c + tr + "2"
+        far = counties[(i + 1) % METROS] + "0000011"
+        for y in YEARS:         # share also drifts up by DRIFT * built between first and last year
+            s_y = share + DRIFT * built * (y - 2011) / 2 / 100 + rng.normal(0, .005)
+            flows += [(y, here, here, 5000), (y, sib, here, 1000 * (1 - s_y)), (y, far, here, 1000 * s_y)]
+flows += [(y, "560010000011", counties[0] + "0000011", 500) for y in YEARS]   # near, non-metro origin
+for name, rows, est in ((2010, base10, ["B25001_001E", "B25001_001M"]),
+                        (2019, end19, ["B25001_001E", "B25001_001M", "B25034_001E", "B25034_002E",
+                                       "B25034_002M", "B25034_003E", "B25034_003M"])):
+    df = pd.DataFrame(rows, columns=est + ["state", "county", "tract"])
+    df["tract"] = df.state + df.county + df.tract
+    df.drop(columns=["state", "county"]).to_csv(raw / f"acs5_{name}_tract.csv", index=False)
+fl = pd.DataFrame(flows, columns=["year", "origin", "destination", "flow"])
+for y in YEARS:
+    fl[fl.year == y].drop(columns="year").to_csv(raw / "migrate" / f"toy_{y}_{y + 1}.csv", index=False)
+
+env = {**os.environ, "TRACT_DATA_DIR": str(tmp / "data"), "TRACT_OUT_DIR": str(tmp / "out")}
+for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py"):
+    subprocess.run([sys.executable, str(ROOT / s)], env=env, check=True)
+
+w = pd.read_csv(tmp / "data/work/tract_inflows_by_year.csv", dtype={"tract": str})
+first = w[(w.tract == counties[0] + "000001") & (w.year == 2010)].iloc[0]
+assert abs(first.movers - 1500) < 1e-6                              # diagonal excluded
+assert abs(first.outside_metro - first.other_metro - 500) < 1e-6    # non-metro origin split out
+assert abs(first.far50 - first.other_metro) < 1e-6                  # 21-mile move is not >50
+assert w.tract.str.startswith("46102").any() and not w.tract.str.startswith("46113").any()
+
+r = pd.read_csv(tmp / "out/regressions.csv").set_index(["housing_measure", "outcome", "model"])
+within = r.loc[("built2010_pct", "far100", "within metro"), "pp_per_10pp_housing"]
+raw_est = r.loc[("built2010_pct", "far100", "raw"), "pp_per_10pp_housing"]
+assert abs(within - 10 * SLOPE) < 0.4, within
+assert raw_est < within - 1, raw_est
+change = r.loc[("built2010_pct", "far100", "change, within metro"), "pp_per_10pp_housing"]
+assert abs(change - 10 * DRIFT) < 0.2, change
+print(f"\nOK: planted 5.0, within-metro {within:.2f}, raw (confounded) {raw_est:.2f}; "
+      f"planted change 2.0, got {change:.2f}")

@@ -1,0 +1,6 @@
+duckdb
+numpy
+pandas
+pyfixest
+requests
+xlrd
