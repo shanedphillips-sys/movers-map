@@ -1,13 +1,14 @@
 """Download the Census inputs (no API key needed). MIGRATE needs an IPUMS login; see README."""
 import csv
 import io
+import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 import requests
 
-from common import INCOME_BRACKETS, MOVER_ORIGINS, RAW, RENT_BRACKETS, URL_ACS2010, URL_ACS2019, URL_ACS2024, URL_CBSA, URL_CBSA2023, URL_CENPOP
+from common import INCOME_BRACKETS, MOVER_ORIGINS, RAW, RENT_BRACKETS, URL_ACS2010, URL_ACS2013, URL_ACS2019, URL_ACS2024, URL_CBSA, URL_CBSA2023, URL_CENPOP, URL_GAZ2010
 
 STATE_DIRS = {
     "al": "Alabama", "ak": "Alaska", "az": "Arizona", "ar": "Arkansas", "ca": "California",
@@ -23,10 +24,15 @@ STATE_DIRS = {
     "wa": "Washington", "wv": "WestVirginia", "wi": "Wisconsin", "wy": "Wyoming"}
 
 
-def get(url):
-    r = requests.get(url, timeout=180)
+def get(url, tries=5):
+    """Download, retrying: under load the Census server sometimes answers a file request with an HTML page."""
+    for i in range(tries):
+        r = requests.get(url, timeout=180)
+        if r.ok and not r.content[:200].lstrip().lower().startswith((b"<!doctype", b"<html")):
+            return r.content
+        time.sleep(2 * (i + 1))
     r.raise_for_status()
-    return r.content
+    raise RuntimeError(f"Got a web page instead of a file: {url}")
 
 
 def fetch_file(url, dest):
@@ -35,13 +41,13 @@ def fetch_file(url, dest):
         print("saved", dest.name)
 
 
-def acs2010_state(st, seq, fields):
-    """Tract values from the 2006-10 summary file. fields: {output column: (e or m, field position)}."""
-    base = f"{URL_ACS2010}/{STATE_DIRS[st]}/Tracts_Block_Groups_Only"
-    z = zipfile.ZipFile(io.BytesIO(get(f"{base}/20105{st}{seq:04d}000.zip")))
-    data = {kind: {r[5]: r for r in csv.reader(io.TextIOWrapper(z.open(f"{kind}20105{st}{seq:04d}000.txt")))}
+def acs2010_state(st, seq, fields, year=2010):
+    """Tract values from the 2006-10 (or 2009-13) summary file. fields: {output column: (e or m, field position)}."""
+    base = f"{URL_ACS2010 if year == 2010 else URL_ACS2013}/{STATE_DIRS[st]}/Tracts_Block_Groups_Only"
+    z = zipfile.ZipFile(io.BytesIO(get(f"{base}/{year}5{st}{seq:04d}000.zip")))
+    data = {kind: {r[5]: r for r in csv.reader(io.TextIOWrapper(z.open(f"{kind}{year}5{st}{seq:04d}000.txt")))}
             for kind in ("e", "m")}
-    geo = csv.reader(io.StringIO(get(f"{base}/g20105{st}.csv").decode("latin-1")))
+    geo = csv.reader(io.StringIO(get(f"{base}/g{year}5{st}.csv").decode("latin-1")))
     out = []
     for r in geo:
         geoid = next((v for v in r if v.startswith("14000US")), None)   # summary level 140 = tract
@@ -51,11 +57,11 @@ def acs2010_state(st, seq, fields):
     return pd.DataFrame(out, columns=["tract", *fields])
 
 
-def fetch_acs2010(dest, seq, fields):
+def fetch_acs2010(dest, seq, fields, year=2010, skip=()):
     if dest.exists():
         return
     with ThreadPoolExecutor(6) as ex:
-        df = pd.concat(ex.map(lambda st: acs2010_state(st, seq, fields), STATE_DIRS))
+        df = pd.concat(ex.map(lambda st: acs2010_state(st, seq, fields, year), [s for s in STATE_DIRS if s not in skip]))
     df.to_csv(dest, index=False)
     print("saved", dest.name, len(df), "tracts")
 
@@ -148,6 +154,30 @@ def fetch_acs_county_origins():
         print("saved", dest.name, len(df), "tracts")
 
 
+def fetch_critique_tables():
+    """Inputs for 13_critique_checks.py. Cell n of a table that starts at field s is field s + n - 1."""
+    moved = {"stayed": 4, "same_county": 7, "other_county": 10, "other_state": 13, "abroad": 16}
+    structure = {"units": 1, "detached": 2, "attached": 3, "two": 4, "three_four": 5, "five_nine": 6, "ten_19": 7, "twenty_49": 8,
+                 "fifty_plus": 9, "mobile": 10}
+    school = {"people3plus": 1, "undergrad": 8, "grad": 9}
+    for year, seq, start, name, cells in ((2010, 22, 109, "moved", moved), (2013, 16, 211, "moved", moved),
+                                          (2010, 96, 73, "structure", structure), (2010, 38, 7, "school", school), (2010, 105, 7, "gq", {"gq": 1})):
+        fetch_acs2010(RAW / f"acs5_{year}_tract_{name}.csv", seq, {c: ("e", start + i - 1) for c, i in cells.items()}, year,
+                      skip=("de",) if year == 2013 else ())          # the Census site refuses Delaware's 2009-13 file
+    for table, name, cells in (("b07003", "moved", moved), ("b25024", "structure", structure), ("b14001", "school", school), ("b26001", "gq", {"gq": 1}),
+                               ("b23025", "military", {"people16plus": 1, "armed_forces": 6}),
+                               ("b07201", "abroad", {"everyone": 1, "same_house": 2, "moved_in_us": 3, "abroad": 14})):
+        dest = RAW / f"acs5_2019_tract_{name}.csv"
+        if not dest.exists():
+            tracts2019(table).rename(columns={f"{table.upper()}_E{i:03d}": c for c, i in cells.items()})[list(cells)].to_csv(dest)
+            print("saved", dest.name)
+    dest = RAW / "gazetteer_2010_tracts.txt"
+    if not dest.exists():
+        z = zipfile.ZipFile(io.BytesIO(get(URL_GAZ2010)))
+        dest.write_bytes(z.read(z.namelist()[0]))
+        print("saved", dest.name)
+
+
 def fetch_rent(dest):
     """B25064 median gross rent for metro/micro areas; 2015-19 ACS uses the Sept 2018 CBSA codes."""
     if dest.exists():
@@ -175,5 +205,6 @@ if __name__ == "__main__":
     fetch_acs2019_extras()
     fetch_acs_origins()
     fetch_acs_county_origins()
+    fetch_critique_tables()
     fetch_file(URL_CBSA2023, RAW / "cbsa_2023.xlsx")
     fetch_rent(RAW / "acs5_2019_metro_rent.csv")

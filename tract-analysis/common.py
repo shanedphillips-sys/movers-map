@@ -49,6 +49,8 @@ URL_CBSA = ("https://www2.census.gov/programs-surveys/metro-micro/geographies/"
             "reference-files/2018/delineation-files/list1_Sep_2018.xls")
 _SF = "https://www2.census.gov/programs-surveys/acs/summary_file"
 URL_ACS2010 = f"{_SF}/2010/data/5_year_seq_by_state"
+URL_ACS2013 = f"{_SF}/2013/data/5_year_seq_by_state"
+URL_GAZ2010 = "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/Gaz_tracts_national.zip"
 URL_ACS2019 = f"{_SF}/2019/prototype/5YRData"
 URL_ACS2024 = f"{_SF}/2024/table-based-SF/data/5YRData"
 URL_CBSA2023 = ("https://www2.census.gov/programs-surveys/metro-micro/geographies/"
@@ -104,6 +106,15 @@ SOURCES = [
      f"{URL_ACS2024}/acsdt5y2024-b07201.dat"),
     ("U.S. Census Bureau", "2020-2024 American Community Survey 5-year estimates",
      "Table B25034 - Year Structure Built (tract)", f"{URL_ACS2024}/acsdt5y2024-b25034.dat"),
+    ("U.S. Census Bureau", "2009-2013 American Community Survey 5-year estimates",
+     "Table B07003 - Geographical Mobility in the Past Year by Sex, all movers by origin (tract; Delaware not available)", URL_ACS2013),
+    *(("U.S. Census Bureau", f"{y} American Community Survey 5-year estimates", f"Table {t} (tract)",
+       URL_ACS2010 if y == "2006-2010" else f"{URL_ACS2019}/acsdt5y2019-{t[:6].lower()}.dat")
+      for t in ("B25024 - Units in Structure", "B14001 - School Enrollment by Level of School", "B26001 - Group Quarters Population")
+      for y in ("2006-2010", "2015-2019")),
+    ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
+     "Table B23025 - Employment Status, armed forces (tract)", f"{URL_ACS2019}/acsdt5y2019-b23025.dat"),
+    ("U.S. Census Bureau", "2010 Gazetteer Files", "Census tract land area", URL_GAZ2010),
     ("U.S. Census Bureau / OMB", "Core Based Statistical Area delineations, July 2023",
      "List 1 - used only with the 2020-24 ACS, which uses these boundaries", URL_CBSA2023),
     ("U.S. Census Bureau", "2010 Census Centers of Population",

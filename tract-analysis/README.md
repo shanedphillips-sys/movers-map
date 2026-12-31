@@ -20,9 +20,10 @@ Censuses.
   few tracts with extreme growth roughly halves the slope, because the relationship flattens.
 - Individual tracts vary widely ([scatterplot](output/fig3_scatter.png)): rank correlations are
   0.20-0.23.
-- **Most of the difference was there before the housing was built.** Tracts with housing built in 2014 or later
-  already had a higher outsider share in 2011-13 ([timing](output/fig2_timing.png)). In MIGRATE the gap then narrowed. In
-  the American Community Survey it grew slightly, so do not rely on the narrowing (see "Four more checks").
+- **Much of the difference was there before the housing was built, but not all of it.** Tracts with housing built in 2014 or
+  later already had a higher outsider share in 2011-13 ([timing](output/fig2_timing.png)). In MIGRATE the gap then narrowed. In
+  the American Community Survey the gap in out-of-state movers grew, most clearly in tracts that had built little before
+  (see "Checks made to find weaknesses"). Do not rely on the narrowing.
 
 ![By rent](output/fig4_by_rent.png)
 
@@ -103,15 +104,18 @@ From `10_build_flow_extras.py` and `11_more_checks.py`; numbers are in [`output/
 
 ![Survey](output/more_checks/survey_before_after.png)
 
-**Does an independent source agree?** Partly. The American Community Survey (ACS) asks people where they lived a year earlier.
+**Does a second source agree?** Partly. The American Community Survey (ACS) asks people where they lived a year earlier. The two are not
+fully independent: MIGRATE is scaled to ACS block-group populations, to 1-year ACS counts of movers by state, and to 1-year ACS
+state-to-state flows. The mix of origins in each tract is not fitted directly, so tract-level comparisons still carry information.
 
-- It finds the same pattern but a stronger one: 22% of movers from another metro where housing grew 0-5%, 31% where it grew 50%+
+- The ACS finds the same pattern but a stronger one: 22% of movers from another metro where housing grew 0-5%, 31% where it grew 50%+
   (MIGRATE: 22% and 27%). Per 10% growth, +1.3 points against +0.9.
 - The share from another *state* was already higher in 2006-10 in tracts that later built: 20% against 15%. By 2015-19 it was 23%
-  against 16%, so about three-quarters of the gap came first.
-- **The sources disagree on what happened next.** Per 10 points of housing built in the 2010s, the ACS gap in movers from another state
-  went from 2.7 to 3.1 (change +0.4, 0.1 to 0.6), and from 3.2 to 4.2 in high-renter tracts. MIGRATE's gap in movers from another state
-  shrank by half. Counting other counties too, the ACS gap was roughly flat. If MIGRATE misses people at new addresses, that could explain this.
+  against 16%, so about three-quarters of the gap came first. In tracts that built little in 2000-09 it was closer to 60%.
+- **The sources disagree on what happened next.** In the same test (another state, homes built 2014+, holding 2010-13 building constant),
+  MIGRATE's gap fell from 1.8 to 0.9 (change -0.9, -1.1 to -0.7) and the ACS gap went from 1.5 to 1.8 (+0.3, -0.2 to 0.8). Using all
+  2010s housing, the ACS gap grew by 0.4 (0.1 to 0.6). Counting other counties too, it *fell* by 0.3 (0.02 to 0.6).
+  If MIGRATE misses people at new addresses, that could explain the difference.
 
 ![COVID](output/more_checks/covid.png)
 
@@ -119,15 +123,17 @@ From `10_build_flow_extras.py` and `11_more_checks.py`; numbers are in [`output/
 Most hold in the ACS: 66% of movers into tracts that grew 20%+ came from the same metro, and those tracts had 12% of homes and took in 23% of movers
 from other metros. Three are weaker:
 
-- Extra movers in tracts that grew 50%+ split about evenly between locals (+8 per 100 homes a year) and people from other metros (+9). In
-  MIGRATE locals are the larger part (+11 and +8).
+- Extra movers in tracts that grew 50%+ split about evenly between locals and people from other metros (+8 each per 100 homes a year). In
+  MIGRATE locals are the larger part (+11 and +8). This compares levels, and depends on how homes are counted; script 13 follows changes instead.
 - High-rent tracts are less flat: 24-26% from another metro where little was built, 32% at 50%+ (MIGRATE: 24-28% throughout). The slope is still
   smaller than in low-rent tracts (0.8 against 1.5 per 10% growth).
 - In high-renter tracts that grew 50%+, 35% came from another metro (MIGRATE: 27%).
 
 **After COVID** (ACS, 2020-24)**, outsiders increased most where nothing was built.** The share from another metro rose from 22% to 27% in
 tracts with no recent homes, and from 31% to 34% where 20%+ of homes were recent. The slope fell from 5.2 to 3.6 points per 10 points
-of recent housing; from another state, 4.1 to 3.0.
+of recent housing; from another state, 4.1 to 3.0. Holding earlier building constant, it went from 2.6 to -0.1 (-0.8 to 0.6): in 2020-24,
+homes built since 2020 have no association beyond that of homes built in 2010-19. "Earlier" covers homes built in 2010-13 in the first
+survey's test and 2010-19 in the second's, so the two are not exactly alike.
 
 ![Distance](output/more_checks/local_distance.png)
 
@@ -146,8 +152,53 @@ to another metro or a lower-rent tract, with two small exceptions: more left the
 and more went to lower-rent tracts from tracts with little earlier building (+0.4, 0.1 to 0.8). New
 buildings hold recent movers, who move again more often, so this cannot be read as displacement or as its absence.
 
-One reading: builders add housing in places that already attract newcomers, and it brings in more
-people of every kind. This is not proof of that.
+## Checks made to find weaknesses
+
+From `13_critique_checks.py` and `14_critique_figures.py`, mostly with the ACS; numbers are in [`output/critique/`](output/critique).
+Homes per acre are from the 2010 Census; rent, renters, apartments and students are from the 2006-10 ACS.
+
+![Extra movers](output/critique/extra_movers.png)
+
+**New housing goes along with more people from everywhere, and tilts somewhat toward outsiders.** For every 100 homes added, 33 more people
+a year moved in: 17 from the same county, 6 from elsewhere in the state, 8 from another state and 2 from abroad. So 24% of the *additional*
+movers were from another state (21 to 26), against 16% of all movers. In tracts that built little in 2000-09 it was 29% (21 to 40).
+
+![Before and after](output/critique/before_after.png)
+
+**Where little had been built before, the out-of-state gap grew.** Between tracts that grew 20%+ and those that grew under 5%:
+
+| | 2006-10 | 2015-19 | Change |
+|---|---|---|---|
+| Another state, all tracts | 4.5 | 5.3 | +0.8 (0.4 to 1.2) |
+| Another state, little built 2000-09 | 3.4 | 5.4 | +2.0 (1.0 to 3.1) |
+| Another county or state, all tracts | 8.7 | 8.2 | -0.4 (-1.0 to 0.1) |
+| Another county or state, little built 2000-09 | 6.0 | 7.4 | +1.5 (-0.1 to 3.0) |
+
+**An earlier trend does not explain it, in built-up tracts.** With 2006-10 and 2009-13 both before homes built in 2014 or later, the out-of-state
+gap in tracts with 1+ homes per acre barely moved first (+0.2, -0.3 to 0.7) and grew afterward (+1.0, 0.6 to 1.5). It is similar in high-renter
+tracts (+0.8, 0.3 to 1.4). In spread-out tracts it did not grow. Survey years overlap, and Delaware is missing from this test because the
+Census site refuses its 2009-13 file.
+
+**The pattern holds in the kinds of places where new housing is contested.** Points from another metro per 10% growth, MIGRATE and ACS: 0.9 and
+1.4 in tracts with 1+ homes per acre, 1.4 and 1.7 with 5+, 0.7 and 1.0 in spread-out tracts. For apartments, 0.9 and 1.3. 54% of the tracts that grew 20%+
+had under 1 home per acre. In both kinds about two-thirds of movers into the fast growers came from the same metro (68% and 64%).
+
+**About half of the gap is the kind of neighborhood that builds.** Holding density, rent, renters, apartments and students constant cuts the slope from
+0.9 to 0.5 (MIGRATE) and 1.3 to 0.7 (ACS). Adding 2000-09 building brings it to 0.3 and 0.5, both still distinguishable from zero.
+
+**What does not change the main result:** dropping tracts with many students, group quarters or military (0.9 and 1.2); weighting every
+tract equally or by 2010 homes; dropping tracts that grew 50%+ or shrank; counting people from abroad as outsiders (26% to 35%, in place of 22% to 31%).
+One thing does weaken: without student, group-quarters and military tracts, the growth of the out-of-state gap is no longer distinguishable from zero
+(per 10 points of 2010s housing, +0.2, -0.1 to 0.5; little built before, +0.7, -0.1 to 1.6).
+
+**Between metros** (ACS, 2006-10 to 2015-19), those that grew 10% more gained 0.6 more out-of-state movers a year per 100 homes (0.4 to 0.9), and 2.1 more
+from within the state (1.4 to 2.9). The share from another state did not clearly rise (+0.3 points, -0.2 to 0.9; unweighted +1.0, 0.5 to 1.6).
+
+**MIGRATE's 2015 file has a break.** People in tracts that grew 50%+ fall 6% that year and rise 15% the next; other years rise 6-9%
+(`migrate_people_by_year.csv`). The before-and-after comparisons leave out 2015 but compare years on either side of it.
+
+One reading: builders add housing where newcomers already want to live, and it brings in more people of every kind, including somewhat
+more from elsewhere. None of this proves cause.
 
 ## Run
 
@@ -168,6 +219,8 @@ python 09_extension_figures.py
 python 10_build_flow_extras.py        # second pass over MIGRATE; about 10 minutes and 10 GB of free disk
 python 11_more_checks.py              # who left, distance, after COVID, nearby housing
 python 12_more_figures.py
+python 13_critique_checks.py          # tests meant to find weaknesses: extra movers, earlier trends, place types, exclusions
+python 14_critique_figures.py
 python 04_analyze.py --sample precise # tracts with precise rents; writes to output/precise_rents/
 python 05_figures.py --sample precise
 ```

@@ -148,6 +148,8 @@ def covid(d):
         t["state"] = pd.to_numeric(t.tract.map(s))
         t["state_pct"] = 100 * t.state / t.movers
         slopes.append({"survey": lab, "test": "share from another state vs recent housing", **fit("state_pct ~ recent_pct_w | cbsa", t, "recent_pct_w")})
+        slopes.append({"survey": lab, "test": "share from another state vs recent housing, controls earlier building",
+                       **fit("state_pct ~ recent_pct_w + earlier_pct_w | cbsa", t, "recent_pct_w")})
         adj, raw = by_bin(t, "state", "movers", order=RECENT_LABELS)
         for r in rows[-len(RECENT_LABELS) - 1:]:
             r["other_state_adj"] = adj.get(r["recent_housing"], np.nan)
@@ -170,7 +172,7 @@ def survey_totals(d):
     t = d.drop(columns=["movers", "same_metro", "other_metro"], errors="ignore").merge(a, on="tract")
     big = t.dec_growth_pct > 20
     groups = {("all", "All"): t, ("all", "+20% or more"): t[big]}
-    for name, u in (("all", t), ("low rent", t[t.tract_rent == "low"]), ("high rent", t[t.tract_rent == "high"]), ("high renter share", t[t.renter_share == "high"])):
+    for name, u in [("all", t)] + [(f"{g} {n}", t[t[c] == g]) for c, n in (("tract_rent", "rent"), ("renter_share", "renter share")) for g in ("low", "middle", "high")]:
         groups.update({(name, b): u[u.bin == b] for b in LABELS})
     # Regions as in 08_extensions.py: a metro in two regions counts in the one with more of its homes.
     region = {st: r for r, v in E8.REGIONS.items() for st in v.split()}
@@ -181,7 +183,7 @@ def survey_totals(d):
     groups[("metros under 100,000 homes", "+20% or more")] = t[big & (homes_2010 < 100_000)]
     rows = []
     for (name, b), u in groups.items():
-        homes = (u.units2010.sum() + u.units2020.sum()) / 2
+        homes = u.units_end.sum()              # homes in the same survey as the movers
         rows.append({"tracts": name, "housing_growth": b, "n": len(u), "same_metro_pct": 100 * u.same_metro.sum() / u.movers.sum(),
                      "other_metro_pct": 100 * u.other_metro.sum() / u.movers.sum(),
                      "same_metro_per_100_homes": 100 * u.same_metro.sum() / homes, "other_metro_per_100_homes": 100 * u.other_metro.sum() / homes,

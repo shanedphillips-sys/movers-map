@@ -133,6 +133,22 @@ for yr, slope in ((2010, .2), (2019, .3), (2024, .3)):
     pd.DataFrame({"tract": geo, "same_county": 800 - st, "other_county": 200, "other_state": st}
                  ).to_csv(raw / f"acs5_{yr}_tract_b07003.csv", index=False)
 cb.to_excel(raw / "cbsa_2023.xlsx", index=False, startrow=2)
+# For script 13: 30 extra movers a year per 100 homes added, split 60/10/25/5 by origin like everyone else, so no share changes.
+for yr in (2010, 2013, 2019):
+    add = .3 * 10 * built * (yr == 2019)
+    pd.DataFrame({"tract": geo, "stayed": 5000, "same_county": .6 * (1000 + add), "other_county": .1 * (1000 + add),
+                  "other_state": .25 * (1000 + add), "abroad": .05 * (1000 + add)}).to_csv(raw / f"acs5_{yr}_tract_moved.csv", index=False)
+    if yr != 2013:
+        mix = np.arange(len(geo)) % 11             # apartments per 10 homes added, so the two types can be told apart
+        apts = 400 + mix * built * (yr == 2019)
+        houses = 600 + (10 - mix) * built * (yr == 2019)
+        pd.DataFrame({"tract": geo, "units": apts + houses, "detached": houses, "attached": 0, "two": 0, "three_four": 0, "five_nine": apts,
+                      "ten_19": 0, "twenty_49": 0, "fifty_plus": 0, "mobile": 0}).to_csv(raw / f"acs5_{yr}_tract_structure.csv", index=False)
+        pd.DataFrame({"tract": geo, "people3plus": 5000, "undergrad": np.arange(len(geo)) % 400, "grad": 0}).to_csv(raw / f"acs5_{yr}_tract_school.csv", index=False)
+        pd.DataFrame({"tract": geo, "gq": 10}).to_csv(raw / f"acs5_{yr}_tract_gq.csv", index=False)
+pd.DataFrame({"tract": geo, "people16plus": 4000, "armed_forces": 0}).to_csv(raw / "acs5_2019_tract_military.csv", index=False)
+pd.DataFrame({"tract": geo, "everyone": 6000, "same_house": 5000, "moved_in_us": 1000, "abroad": 50}).to_csv(raw / "acs5_2019_tract_abroad.csv", index=False)
+pd.DataFrame({"GEOID": geo, "ALAND_SQMI": [.5 + (i * 7 % 11) for i in range(len(geo))]}).to_csv(raw / "gazetteer_2010_tracts.txt", sep="\t", index=False)
 fl = pd.DataFrame(flows, columns=["year", "Origin", "Destination", "Flow"])
 for y in YEARS:
     with zipfile.ZipFile(raw / "migrate" / f"migrate_{y}.zip", "w") as z:
@@ -140,7 +156,7 @@ for y in YEARS:
         z.writestr(f"migrate_omitted_{y}.csv", "GEOID\n")
 
 env = {**os.environ, "TRACT_DATA_DIR": str(tmp / "data"), "TRACT_OUT_DIR": str(tmp / "out")}
-for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py", "08_extensions.py", "10_build_flow_extras.py", "11_more_checks.py"):
+for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py", "08_extensions.py", "10_build_flow_extras.py", "11_more_checks.py", "13_critique_checks.py"):
     subprocess.run([sys.executable, str(ROOT / s)], env=env, check=True)
 
 subprocess.run([sys.executable, str(ROOT / "04_analyze.py"), "--sample", "precise"], env=env, check=True)
@@ -213,5 +229,13 @@ s = pd.read_csv(m / "acs_timing_slopes.csv").query("sample == 'all' and from_ano
 assert abs(s.before - 2) < .1 and abs(s.after - 3) < .1 and abs(s.change - 1) < .1, s
 s = pd.read_csv(m / "nearby_slopes.csv").query("outcome == 'other_metro share' and miles == 1 and sample == 'all'").iloc[0]
 assert s.ci_low - .3 < 0 < s.ci_high + .3, s                                    # no planted effect of nearby housing
+c = tmp / "out/critique"
+x = pd.read_csv(c / "extra_movers.csv").query("sample == 'all' and control == 'none'").set_index("origin")
+assert abs(x.extra_movers_per_100_homes.sum() - 30) < .5, x
+assert (abs(x.share_of_extra_pct - pd.Series({"same_county": 60, "other_county": 10, "other_state": 25, "abroad": 5})) < .5).all(), x
+s = pd.read_csv(c / "survey_timing.csv").query("sample == 'all' and when.str.contains('change|trend')", engine="python")
+assert (s.estimate.abs() < .05).all(), s                                       # nobody's mix changed, so no share should move
+s = pd.read_csv(c / "place_type_totals.csv").set_index("tracts").n
+assert s["built-up (1+ homes per acre)"] + s["spread-out (under 1 home per acre)"] == s["all"]
 print(f"\nOK: planted 5.0, within-metro {within:.2f}, raw (confounded) {raw_est:.2f}; "
       f"planted change 2.0, got {change:.2f}")
