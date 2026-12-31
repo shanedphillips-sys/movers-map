@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -23,7 +24,7 @@ raw = tmp / "data" / "raw"
 # 20 metros (one county each, ~138 miles apart along a line) + a non-metro county.
 # County 46113 also checks the county recode.
 METROS, TRACTS, SLOPE, DRIFT = 20, 40, 0.5, 0.2
-YEARS = (2010, 2011, 2012)
+YEARS = (2011, 2012, 2013)
 counties = [f"01{2 * i + 1:03d}" for i in range(METROS - 1)] + ["46113"]
 bgs = [(c, f"{t:06d}", str(b), 32 + 2 * i, -90 + t * .002 + b * .0005)
        for i, c in enumerate(counties) for t in range(1, TRACTS + 1) for b in (1, 2)]
@@ -51,14 +52,14 @@ for i, c in enumerate(counties):
     for t in range(1, TRACTS + 1):
         built = metro_growth + rng.uniform(0, 20)
         tr = f"{t:06d}"
-        base10.append((1000, 50, c[:2], c[2:], tr))
+        base10.append((1000 if i % 2 else 12000, 50, c[:2], c[2:], tr))
         units = 1000 / (1 - built / 100)      # so built2010_pct == built
         end19.append((units, 50, units, .4 * built * units / 100, 10, .6 * built * units / 100, 10, recoded[i][:2], recoded[i][2:], tr))
         share = (30 - 1.0 * metro_growth + SLOPE * built) / 100
         here, sib = c + tr + "1", c + tr + "2"
         far = counties[(i + 1) % METROS] + "0000011"
         for y in YEARS:         # share also drifts up by DRIFT * built between first and last year
-            s_y = share + DRIFT * built * (y - 2011) / 2 / 100 + rng.normal(0, .005)
+            s_y = share + DRIFT * built * (y - 2012) / 2 / 100 + rng.normal(0, .005)
             flows += [(y, here, here, 5000), (y, sib, here, 1000 * (1 - s_y)), (y, far, here, 1000 * s_y)]
 flows += [(y, "560010000011", counties[0] + "0000011", 500) for y in YEARS]   # near, non-metro origin
 for name, rows, est in ((2010, base10, ["B25001_001E", "B25001_001M"]),
@@ -67,9 +68,11 @@ for name, rows, est in ((2010, base10, ["B25001_001E", "B25001_001M"]),
     df = pd.DataFrame(rows, columns=est + ["state", "county", "tract"])
     df["tract"] = df.state + df.county + df.tract
     df.drop(columns=["state", "county"]).to_csv(raw / f"acs5_{name}_tract.csv", index=False)
-fl = pd.DataFrame(flows, columns=["year", "origin", "destination", "flow"])
+fl = pd.DataFrame(flows, columns=["year", "Origin", "Destination", "Flow"])
 for y in YEARS:
-    fl[fl.year == y].drop(columns="year").to_csv(raw / "migrate" / f"toy_{y}_{y + 1}.csv", index=False)
+    with zipfile.ZipFile(raw / "migrate" / f"migrate_{y}.zip", "w") as z:
+        z.writestr(f"migrate_{y}.csv", fl[fl.year == y].drop(columns="year").to_csv(index=False))
+        z.writestr(f"migrate_omitted_{y}.csv", "GEOID\n")
 
 env = {**os.environ, "TRACT_DATA_DIR": str(tmp / "data"), "TRACT_OUT_DIR": str(tmp / "out")}
 for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py"):

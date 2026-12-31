@@ -5,6 +5,7 @@ Three views, from weakest to strongest comparison:
   2. within metro - metro fixed effects, so fast-growing metros do not drive the result
   3. change       - did the outside share rise more where more housing was built?
 """
+import numpy as np
 import pandas as pd
 import pyfixest as pf
 
@@ -33,6 +34,7 @@ def build():
     k = max(1, len(yrs) // 3)
     early, late = (shares(flows[flows.year.isin(y)]) for y in (yrs[:k], yrs[-k:]))
     for c in COUNTS:
+        d[c + "_early"], d[c + "_late"] = d.tract.map(early[c + "_pct"]), d.tract.map(late[c + "_pct"])
         d[c + "_chg"] = d.tract.map(late[c + "_pct"] - early[c + "_pct"])
     print(f"change = {yrs[-k:]} minus {yrs[:k]}")
 
@@ -60,6 +62,36 @@ def regressions(d):
     return pd.DataFrame(rows)
 
 
+def robustness(d):
+    """Within-metro slope on built2010_pct under other reasonable choices, main outcomes only."""
+    big = d.groupby("cbsa").units_base.transform("sum") >= 400_000
+    precise = d.units_built2010_moe < .5 * d.units_built2010
+    d = d.assign(log_units=np.log(d.units_base), any_built=(d.units_built2010 > 0).astype(int))
+    specs = {"main": (d, "built2010_pct_w", "", "movers"),
+             "unweighted": (d, "built2010_pct_w", "", None),
+             "not winsorized": (d, "built2010_pct", "", "movers"),
+             "county fixed effects": (d, "built2010_pct_w", "county", "movers"),
+             "control: log baseline units": (d, "built2010_pct_w + log_units", "", "movers"),
+             "control: outside share in early years": (d, "built2010_pct_w + EARLY", "", "movers"),
+             "metros with 400k+ units": (d[big], "built2010_pct_w", "", "movers"),
+             "smaller metros": (d[~big], "built2010_pct_w", "", "movers"),
+             "tracts with zero or precisely measured new units":
+                 (d[precise | (d.units_built2010 == 0)], "built2010_pct_w", "", "movers")}
+    rows = []
+    for name, (s, rhs, fe, w) in specs.items():
+        for c in ("other_metro", "far50", "far100"):
+            late = "EARLY" in rhs       # late-years share, holding the early-years share fixed
+            y = f"{c}_late" if late else f"{c}_pct"
+            t = s.dropna(subset=[y, f"{c}_early"])
+            f = pf.feols(f"{y} ~ {rhs.replace('EARLY', c + '_early')} | {fe or 'cbsa'}", t,
+                         weights=w, vcov={"CRV1": "cbsa"})
+            x = rhs.split(" + ")[0]
+            ci = f.confint().loc[x]
+            rows.append({"spec": name, "outcome": c, "pp_per_10pp_housing": 10 * f.coef()[x],
+                         "ci_low": 10 * ci.iloc[0], "ci_high": 10 * ci.iloc[1], "n_tracts": len(t)})
+    return pd.DataFrame(rows)
+
+
 def deciles(d):
     """Mover-weighted shares by decile of housing added, nationally and ranked within metro."""
     out = []
@@ -83,4 +115,7 @@ if __name__ == "__main__":
     q.to_csv(OUT / "deciles.csv", index=False)
     pd.DataFrame(SOURCES, columns=["organization", "dataset", "detail", "link"]).to_csv(
         OUT / "sources.csv", index=False)
+    rb = robustness(d)
+    rb.to_csv(OUT / "robustness.csv", index=False)
     print(r.round(3).to_string(index=False))
+    print(rb.round(3).to_string(index=False))

@@ -20,8 +20,7 @@ python 04_analyze.py                  # writes output/regressions.csv, deciles.c
 ```
 
 Use national, not state, MIGRATE files: an interstate move appears in both states' files.
-`02` finds the origin, destination and flow columns by name and stops if it is unsure; the
-real column names have not been checked yet (`PATTERNS` in that script).
+The file for year t covers moves between t-1 and t, so 2011-2019 covers the decade.
 
 ## Measures
 
