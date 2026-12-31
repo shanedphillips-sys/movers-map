@@ -119,6 +119,20 @@ for o in MOVER_ORIGINS:
 geo = pd.Series([r[7] + r[8] + r[9] for r in end19], name="tract")
 pd.DataFrame(inc).set_index(geo).to_csv(raw / "acs5_2019_tract_mover_income.csv")
 pd.DataFrame({"units": 1000, "built2000_09": 0}, index=geo).to_csv(raw / "acs5_2019_tract_built2000s.csv")
+# ACS movers: share from another metro rises .4 points per point of recent housing before 2020, .7 after.
+recent = np.arange(len(geo)) % 21
+for yr, slope in ((2019, .4), (2024, .7)):
+    share_acs = 10 + slope * (recent if yr == 2024 else np.array([100 * r[3] / r[2] for r in end19]))
+    pd.DataFrame({"tract": geo, "movers": 1000, "same_metro": 1000 - 10 * share_acs, "other_metro": 10 * share_acs,
+                  "micro": 0, "rural": 0}).to_csv(raw / f"acs5_{yr}_tract_b07201.csv", index=False)
+pd.DataFrame({"tract": geo, "units": 1000, "built2020on": 10 * recent, "built2010_19": 0}
+             ).to_csv(raw / "acs5_2024_tract_b25034.csv", index=False)
+# Share from another state: .2 points per point of new housing in 2006-10, .3 in 2015-19.
+for yr, slope in ((2010, .2), (2019, .3), (2024, .3)):
+    st = 10 * (5 + slope * built)
+    pd.DataFrame({"tract": geo, "same_county": 800 - st, "other_county": 200, "other_state": st}
+                 ).to_csv(raw / f"acs5_{yr}_tract_b07003.csv", index=False)
+cb.to_excel(raw / "cbsa_2023.xlsx", index=False, startrow=2)
 fl = pd.DataFrame(flows, columns=["year", "Origin", "Destination", "Flow"])
 for y in YEARS:
     with zipfile.ZipFile(raw / "migrate" / f"migrate_{y}.zip", "w") as z:
@@ -126,7 +140,7 @@ for y in YEARS:
         z.writestr(f"migrate_omitted_{y}.csv", "GEOID\n")
 
 env = {**os.environ, "TRACT_DATA_DIR": str(tmp / "data"), "TRACT_OUT_DIR": str(tmp / "out")}
-for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py", "08_extensions.py"):
+for s in ("02_build_tract_inflows.py", "03_build_housing.py", "04_analyze.py", "08_extensions.py", "10_build_flow_extras.py", "11_more_checks.py"):
     subprocess.run([sys.executable, str(ROOT / s)], env=env, check=True)
 
 subprocess.run([sys.executable, str(ROOT / "04_analyze.py"), "--sample", "precise"], env=env, check=True)
@@ -185,5 +199,19 @@ pl = pd.read_csv(x / "places.csv").set_index(["group", "outcome"])
 assert abs(pl.estimate["Fast-growing", "far100"] - 10 * SLOPE) < .5
 mt = pd.read_csv(x / "metro_tests.csv").query("outcome == 'far100' and test == 'share vs growth' and weights == 'movers'").iloc[0]
 assert abs(mt.estimate - 10 * (SLOPE - 1)) < .5, mt.estimate           # between metros the planted link is negative
+fo = pd.read_csv(tmp / "data/work/flows_out.csv", dtype={"tract": str})
+fi = pd.read_csv(tmp / "data/work/flows_in.csv", dtype={"tract": str})
+assert abs(fo.movers.sum() - fi.movers.sum()) < 1e-3 and abs(fi.movers.sum() - w.movers.sum()) < 1e-3
+o = fo[(fo.tract == counties[0] + "000002") & (fo.year == 2011)].iloc[0]       # only its own second block group leaves
+i = fi[(fi.tract == counties[0] + "000002") & (fi.year == 2011)].iloc[0]
+assert o.stayers == 5000 and abs(o.within1 - o.movers) < 1e-6 and o.other_metro == 0
+assert abs(o.movers - i.same_tract) < 1e-6 and abs(i.movers - i.same_tract - i.far50) < 1e-6
+m = tmp / "out/more_checks"
+s = pd.read_csv(m / "acs_slopes.csv").query("test == 'share vs recent housing'").set_index("survey").estimate
+assert abs(s["2015-19"] - 4) < .1 and abs(s["2020-24"] - 7) < .1, s
+s = pd.read_csv(m / "acs_timing_slopes.csv").query("sample == 'all' and from_another == 'state'").set_index("when").estimate
+assert abs(s.before - 2) < .1 and abs(s.after - 3) < .1 and abs(s.change - 1) < .1, s
+s = pd.read_csv(m / "nearby_slopes.csv").query("outcome == 'other_metro share' and miles == 1 and sample == 'all'").iloc[0]
+assert s.ci_low - .3 < 0 < s.ci_high + .3, s                                    # no planted effect of nearby housing
 print(f"\nOK: planted 5.0, within-metro {within:.2f}, raw (confounded) {raw_est:.2f}; "
       f"planted change 2.0, got {change:.2f}")

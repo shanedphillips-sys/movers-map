@@ -20,9 +20,9 @@ Censuses.
   few tracts with extreme growth roughly halves the slope, because the relationship flattens.
 - Individual tracts vary widely ([scatterplot](output/fig3_scatter.png)): rank correlations are
   0.20-0.23.
-- **The new housing does not appear to be what raised the outsider share**
-  ([timing](output/fig2_timing.png)). Tracts with housing built in 2014 or later already had a higher
-  outsider share in 2011-13, and the gap narrowed as it was built.
+- **Most of the difference was there before the housing was built.** Tracts with housing built in 2014 or later
+  already had a higher outsider share in 2011-13 ([timing](output/fig2_timing.png)). In MIGRATE the gap then narrowed. In
+  the American Community Survey it grew slightly, so do not rely on the narrowing (see "Four more checks").
 
 ![By rent](output/fig4_by_rent.png)
 
@@ -82,7 +82,7 @@ From `08_extensions.py`; numbers are in [`output/extensions/`](output/extensions
 
 - **The timing result is not explained by earlier building.** In 21,407 tracts with little building in 2000-13, those with more
   housing built in 2014 or later already drew more outsiders in 2011-13 (+2.9 to +3.7 points per 10 points of housing), and
-  the gap was +2.2 in 2019. The change from the first three to the last three years is -0.7 (-1.2 to -0.2).
+  the gap was +2.2 in 2019 (MIGRATE; the ACS does not show it narrowing). The change from the first three to the last three years is -0.7 (-1.2 to -0.2).
 
 ![Places](output/extensions/places.png)
 
@@ -97,8 +97,57 @@ From `08_extensions.py`; numbers are in [`output/extensions/`](output/extensions
   points of housing, 4.1 to 13.3). Controlling for building in 2000-09 cuts that to +2.8 (-2.0 to 7.6). Metro comparisons
   cannot remove differences in demand, so they say less about cause than the within-metro ones.
 
+## Four more checks
+
+From `10_build_flow_extras.py` and `11_more_checks.py`; numbers are in [`output/more_checks/`](output/more_checks).
+
+![Survey](output/more_checks/survey_before_after.png)
+
+**Does an independent source agree?** Partly. The American Community Survey (ACS) asks people where they lived a year earlier.
+
+- It finds the same pattern but a stronger one: 22% of movers from another metro where housing grew 0-5%, 31% where it grew 50%+
+  (MIGRATE: 22% and 27%). Per 10% growth, +1.3 points against +0.9.
+- The share from another *state* was already higher in 2006-10 in tracts that later built: 20% against 15%. By 2015-19 it was 23%
+  against 16%, so about three-quarters of the gap came first.
+- **The sources disagree on what happened next.** Per 10 points of housing built in the 2010s, the ACS gap in movers from another state
+  went from 2.7 to 3.1 (change +0.4, 0.1 to 0.6), and from 3.2 to 4.2 in high-renter tracts. MIGRATE's gap in movers from another state
+  shrank by half. Counting other counties too, the ACS gap was roughly flat. If MIGRATE misses people at new addresses, that could explain this.
+
+![COVID](output/more_checks/covid.png)
+
+**Which results depend on the source?** ([survey_totals.csv](output/more_checks/survey_totals.csv), [survey_slopes.csv](output/more_checks/survey_slopes.csv))
+Most hold in the ACS: 66% of movers into tracts that grew 20%+ came from the same metro, and those tracts had 12% of homes and took in 23% of movers
+from other metros. Three are weaker:
+
+- Extra movers in tracts that grew 50%+ split about evenly between locals (+8 per 100 homes a year) and people from other metros (+9). In
+  MIGRATE locals are the larger part (+11 and +8).
+- High-rent tracts are less flat: 24-26% from another metro where little was built, 32% at 50%+ (MIGRATE: 24-28% throughout). The slope is still
+  smaller than in low-rent tracts (0.8 against 1.5 per 10% growth).
+- In high-renter tracts that grew 50%+, 35% came from another metro (MIGRATE: 27%).
+
+**After COVID** (ACS, 2020-24)**, outsiders increased most where nothing was built.** The share from another metro rose from 22% to 27% in
+tracts with no recent homes, and from 31% to 34% where 20%+ of homes were recent. The slope fell from 5.2 to 3.6 points per 10 points
+of recent housing; from another state, 4.1 to 3.0.
+
+![Distance](output/more_checks/local_distance.png)
+
+**How local is local?** 39% of movers came from within 5 miles and 56% from within 10. Where housing grew 50%+, 29% and 48%.
+
+**There is no sign that nearby housing brought outsiders to the neighborhoods around it.** This uses tracts that grew under 5% themselves, against
+housing in tracts centered within 1 mile. They already drew more outsiders before it was built; the gap then fell in MIGRATE (-1.1,
+-1.5 to -0.6) and did not clearly change in the ACS (-0.3, -1.0 to 0.4). Slightly fewer residents left (-0.3 points a year per 10 points of
+nearby housing, -0.5 to -0.1), including in high-renter tracts (-0.4, -0.7 to -0.1); within 2 miles the overall difference is not distinguishable from zero.
+
+![Leaving](output/more_checks/leaving.png)
+
+**Leaving is murkier where the housing itself was built.** The share of residents moving out each year fell everywhere, but by less where
+more was built (+0.7 points per 10 points of housing, 0.6 to 0.8; +0.6 in high-renter tracts). People who left were not more likely to go
+to another metro or a lower-rent tract, with two small exceptions: more left the metro from low-rent, high-renter tracts (+0.4, 0.1 to 0.7),
+and more went to lower-rent tracts from tracts with little earlier building (+0.4, 0.1 to 0.8). New
+buildings hold recent movers, who move again more often, so this cannot be read as displacement or as its absence.
+
 One reading: builders add housing in places that already attract newcomers, and it brings in more
-people of every kind, local movers slightly more than proportionally. This is not proof of that.
+people of every kind. This is not proof of that.
 
 ## Run
 
@@ -116,6 +165,9 @@ python 06_post_stats.py               # simple totals for the blog post
 python 07_post_figures.py             # two extra charts for the blog post, in output/post/
 python 08_extensions.py               # income, cleaner timing, regions, metros
 python 09_extension_figures.py
+python 10_build_flow_extras.py        # second pass over MIGRATE; about 10 minutes and 10 GB of free disk
+python 11_more_checks.py              # who left, distance, after COVID, nearby housing
+python 12_more_figures.py
 python 04_analyze.py --sample precise # tracts with precise rents; writes to output/precise_rents/
 python 05_figures.py --sample precise
 ```
@@ -200,6 +252,7 @@ errors clustered by metro.
   partly by construction. Shares should be less exposed, but this needs checking.
 - Infutor may capture people at newly built addresses less well, or with a lag. If long-distance
   movers into new homes are the ones missed, that would hide a real effect in the timing test.
+- The 2020-24 ACS uses 2020 tracts and July 2023 metros, so it is a separate cross-section, not the same tracts followed over time.
 - Tracts building after 2014 may also have been building before 2010. `fig2_timing.png` does not control for this;
   `extensions/before_and_after.png` does.
 - In the income data, "did not move" means in the past year, so in growing tracts it includes people who arrived earlier in
@@ -234,6 +287,10 @@ errors clustered by metro.
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25001 - Housing Units](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25001.dat) |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25034 - Year Structure Built](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25034.dat) |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B07010 - Geographical Mobility in the Past Year by Individual Income](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b07010.dat), by tract |
+| U.S. Census Bureau | 2015-2019 and 2020-2024 ACS 5-year | Table B07201 - Geographical Mobility in the Past Year, Metropolitan Statistical Area Level, by tract ([2019](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b07201.dat), [2024](https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b07201.dat)) |
+| U.S. Census Bureau | 2006-2010, 2015-2019 and 2020-2024 ACS 5-year | Table B07003 - Geographical Mobility in the Past Year by Sex, all movers, by tract ([2010](https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/5_year_seq_by_state/), [2019](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b07003.dat), [2024](https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b07003.dat)) |
+| U.S. Census Bureau | 2020-2024 ACS 5-year | [Table B25034 - Year Structure Built](https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25034.dat) |
+| U.S. Census Bureau / OMB | CBSA delineations, July 2023 | [List 1](https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx), used only with the 2020-24 ACS |
 | U.S. Census Bureau | 2010 Census Centers of Population | [Block group file](https://www2.census.gov/geo/docs/reference/cenpop2010/blkgrp/CenPop2010_Mean_BG.txt) |
 | U.S. Census Bureau / OMB | CBSA delineations, September 2018 | [List 1](https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2018/delineation-files/list1_Sep_2018.xls) |
 

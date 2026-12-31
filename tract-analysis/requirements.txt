@@ -5,3 +5,5 @@ pyfixest
 requests
 xlrd
 matplotlib
+openpyxl
+scipy

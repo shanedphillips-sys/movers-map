@@ -1,0 +1,361 @@
+sample,period,outcome,housing_growth,metro_adj,pct
+all,early,left,Shrank or flat,14.009660422587642,13.925611176530927
+all,early,left,+0-5%,13.911301053061763,13.659338190173886
+all,early,left,+5-10%,14.061912315878066,13.8962224681367
+all,early,left,+10-20%,14.339490889586491,14.58446052040607
+all,early,left,+20-50%,14.658091824900302,15.377166629388412
+all,early,left,+50% or more,14.678209463620043,15.887859564270936
+all,early,left_metro,Shrank or flat,19.788504925389436,19.401940339356543
+all,early,left_metro,+0-5%,21.189361960488387,21.08794059275067
+all,early,left_metro,+5-10%,22.15687452915243,22.523372442109803
+all,early,left_metro,+10-20%,23.025644496287818,23.53813437431525
+all,early,left_metro,+20-50%,24.717366942532077,24.99430634620725
+all,early,left_metro,+50% or more,26.628446965123075,26.1488277456136
+all,early,left_far50,Shrank or flat,19.59303235129936,19.18405786535194
+all,early,left_far50,+0-5%,20.7360779497857,20.151888386571418
+all,early,left_far50,+5-10%,21.490006141413737,21.724244982491278
+all,early,left_far50,+10-20%,22.408130951233773,23.355396947287176
+all,early,left_far50,+20-50%,24.04487396580562,25.24379525921948
+all,early,left_far50,+50% or more,25.56090340237222,26.44787194917214
+all,early,stayed_within5,Shrank or flat,43.33063227716456,44.03428587332312
+all,early,stayed_within5,+0-5%,41.48518007092939,42.33271926528099
+all,early,stayed_within5,+5-10%,39.743209027252306,39.62153910930868
+all,early,stayed_within5,+10-20%,38.487694974523954,37.206585504726434
+all,early,stayed_within5,+20-50%,36.922858340173335,34.923995580075555
+all,early,stayed_within5,+50% or more,33.97469118453817,31.668541621126202
+all,early,to_lower_rent,Shrank or flat,45.96700211463951,45.38161515858903
+all,early,to_lower_rent,+0-5%,48.55390703964353,48.69704458134873
+all,early,to_lower_rent,+5-10%,48.490447680694245,48.54321507073404
+all,early,to_lower_rent,+10-20%,50.944172861771946,51.1363423983725
+all,early,to_lower_rent,+20-50%,54.89324055639762,55.07758945596788
+all,early,to_lower_rent,+50% or more,57.85996955756483,58.56446917188641
+all,late,left,Shrank or flat,11.817497557587318,11.644166533111093
+all,late,left,+0-5%,11.889001655790155,11.616736637909296
+all,late,left,+5-10%,12.11406623254996,12.034324780649372
+all,late,left,+10-20%,12.560803516326493,12.820971843705887
+all,late,left,+20-50%,13.229807571015824,13.895696306160367
+all,late,left,+50% or more,14.144297075974658,15.162374647384242
+all,late,left_metro,Shrank or flat,22.836386088731583,22.625101689498923
+all,late,left_metro,+0-5%,23.74779394453541,23.988407645393856
+all,late,left_metro,+5-10%,24.59845184428179,24.947947869118885
+all,late,left_metro,+10-20%,25.268700929955905,25.406816573153368
+all,late,left_metro,+20-50%,26.555722958758988,26.161864252214137
+all,late,left_metro,+50% or more,28.677364481751844,27.65023793775352
+all,late,left_far50,Shrank or flat,22.92329867149753,22.693343202327917
+all,late,left_far50,+0-5%,23.488075737792535,23.228429447101494
+all,late,left_far50,+5-10%,24.123445408747365,24.260498243089824
+all,late,left_far50,+10-20%,24.79731300225573,25.272192929720365
+all,late,left_far50,+20-50%,26.076854364518493,26.49418135453032
+all,late,left_far50,+50% or more,27.69516921762721,27.860101314745275
+all,late,stayed_within5,Shrank or flat,39.25635631495799,40.091486868677045
+all,late,stayed_within5,+0-5%,38.010927655082575,38.691541017585664
+all,late,stayed_within5,+5-10%,36.505307597856664,36.49067531985983
+all,late,stayed_within5,+10-20%,35.6396566323745,34.695924840858105
+all,late,stayed_within5,+20-50%,34.801261197614366,33.28815069314146
+all,late,stayed_within5,+50% or more,32.6081735966271,30.75733044136672
+all,late,to_lower_rent,Shrank or flat,45.85972916336648,45.052420434873326
+all,late,to_lower_rent,+0-5%,48.6302697608104,48.81413367223485
+all,late,to_lower_rent,+5-10%,48.59819051426187,48.656072056576
+all,late,to_lower_rent,+10-20%,51.05355222335499,51.2195139064133
+all,late,to_lower_rent,+20-50%,55.12369206398324,55.318102413693886
+all,late,to_lower_rent,+50% or more,57.642477423480116,58.46775134691205
+all,all years,left,Shrank or flat,13.007559699318966,12.888357025448416
+all,all years,left,+0-5%,13.029243923772253,12.754364018326882
+all,all years,left,+5-10%,13.230935818393641,13.11379214180756
+all,all years,left,+10-20%,13.62710814285921,13.893028180753847
+all,all years,left,+20-50%,14.178540575654717,14.890852341416569
+all,all years,left,+50% or more,14.758869468617918,15.867787853022406
+all,all years,left_metro,Shrank or flat,21.010953333742243,20.721583120216383
+all,all years,left_metro,+0-5%,22.243349836207887,22.307862498064814
+all,all years,left_metro,+5-10%,23.16460668558138,23.52223875850604
+all,all years,left_metro,+10-20%,23.958424506869964,24.26448227162516
+all,all years,left_metro,+20-50%,25.50872215666046,25.41942177574812
+all,all years,left_metro,+50% or more,27.59049615442689,26.772718052337844
+all,all years,left_far50,Shrank or flat,20.919115032588714,20.60257813549813
+all,all years,left_far50,+0-5%,21.847686794752015,21.431680289684746
+all,all years,left_far50,+5-10%,22.558337340685853,22.738900463649404
+all,all years,left_far50,+10-20%,23.384777043247723,24.068793977642475
+all,all years,left_far50,+20-50%,24.89985741529436,25.67545423367542
+all,all years,left_far50,+50% or more,26.549662027358842,27.00910581710697
+all,all years,stayed_within5,Shrank or flat,41.66954602578256,42.45574991061124
+all,all years,stayed_within5,+0-5%,40.05316858781262,40.81175256458298
+all,all years,stayed_within5,+5-10%,38.39281678438185,38.31756719043785
+all,all years,stayed_within5,+10-20%,37.30492100072351,36.19367721429178
+all,all years,stayed_within5,+20-50%,36.08939615118265,34.34016113225956
+all,all years,stayed_within5,+50% or more,33.5365462993394,31.451427428133005
+all,all years,to_lower_rent,Shrank or flat,45.944763313751,45.258854104507726
+all,all years,to_lower_rent,+0-5%,48.57464917109746,48.75400061600887
+all,all years,to_lower_rent,+5-10%,48.5181959481862,48.58153127956077
+all,all years,to_lower_rent,+10-20%,50.89460870677833,51.06412644769963
+all,all years,to_lower_rent,+20-50%,54.94604067177832,55.1108058275013
+all,all years,to_lower_rent,+50% or more,57.58503676666375,58.29271993824142
+high renter share,early,left,Shrank or flat,15.538921419857841,16.004825520606726
+high renter share,early,left,+0-5%,15.625110030637908,15.370414481880871
+high renter share,early,left,+5-10%,15.705040056429842,15.101751260017249
+high renter share,early,left,+10-20%,16.081326012979744,16.097471559344974
+high renter share,early,left,+20-50%,16.64842172286092,17.209931293417544
+high renter share,early,left,+50% or more,16.759543656380202,17.62720587386894
+high renter share,early,left_metro,Shrank or flat,18.29993309993186,17.645955938058528
+high renter share,early,left_metro,+0-5%,18.978415357610412,19.004126981722592
+high renter share,early,left_metro,+5-10%,19.93966922317244,20.179472612336166
+high renter share,early,left_metro,+10-20%,20.71812973548812,21.277346586434923
+high renter share,early,left_metro,+20-50%,22.838326891544536,23.529670032642063
+high renter share,early,left_metro,+50% or more,25.234240034384364,25.252375302860145
+high renter share,early,left_far50,Shrank or flat,18.134272785198892,17.70924200339122
+high renter share,early,left_far50,+0-5%,18.65408737315308,18.26507570557009
+high renter share,early,left_far50,+5-10%,19.463015179280152,19.641454508717757
+high renter share,early,left_far50,+10-20%,20.396817022592238,21.318962254022825
+high renter share,early,left_far50,+20-50%,22.326431610047354,23.594457780019425
+high renter share,early,left_far50,+50% or more,24.28483558224875,24.690765525491145
+high renter share,early,stayed_within5,Shrank or flat,50.111975856926534,51.063206425717674
+high renter share,early,stayed_within5,+0-5%,48.29053097626063,48.69231392920953
+high renter share,early,stayed_within5,+5-10%,47.3303188343649,47.64829928448669
+high renter share,early,stayed_within5,+10-20%,46.35625129930458,45.24090863428948
+high renter share,early,stayed_within5,+20-50%,44.111310376435746,41.74624981790996
+high renter share,early,stayed_within5,+50% or more,41.70919805088786,38.41408309949405
+high renter share,early,to_lower_rent,Shrank or flat,38.05391000013465,37.16159482089796
+high renter share,early,to_lower_rent,+0-5%,38.30064710210585,38.525497789532324
+high renter share,early,to_lower_rent,+5-10%,38.92089532074232,39.65460950998488
+high renter share,early,to_lower_rent,+10-20%,40.80069863859428,41.206928401419276
+high renter share,early,to_lower_rent,+20-50%,43.51365876376269,43.49912077847744
+high renter share,early,to_lower_rent,+50% or more,46.97932898459451,46.744461031630145
+high renter share,late,left,Shrank or flat,12.756607490250952,13.040343082067995
+high renter share,late,left,+0-5%,12.938297328203129,12.649007429930165
+high renter share,late,left,+5-10%,13.088946840499373,12.72902666328459
+high renter share,late,left,+10-20%,13.616633576391196,13.732363498891234
+high renter share,late,left,+20-50%,14.210815873453887,14.809758751423693
+high renter share,late,left,+50% or more,15.57211717625799,16.362378242224953
+high renter share,late,left_metro,Shrank or flat,22.075974041648962,21.310037860865073
+high renter share,late,left_metro,+0-5%,22.499030986193997,22.76485795233722
+high renter share,late,left_metro,+5-10%,23.370559792981656,23.67332875665035
+high renter share,late,left_metro,+10-20%,24.03567384243026,24.338889141666016
+high renter share,late,left_metro,+20-50%,26.053797382540225,26.1272489343821
+high renter share,late,left_metro,+50% or more,28.017573322121386,28.004666490386832
+high renter share,late,left_far50,Shrank or flat,22.087984668960974,21.590072132024382
+high renter share,late,left_far50,+0-5%,22.278810024897183,22.168840145138347
+high renter share,late,left_far50,+5-10%,23.09108449826396,23.33711227230211
+high renter share,late,left_far50,+10-20%,23.79465765804946,24.398728589249206
+high renter share,late,left_far50,+20-50%,25.774434138743477,26.327981569083185
+high renter share,late,left_far50,+50% or more,27.161184697249542,27.115554637264033
+high renter share,late,stayed_within5,Shrank or flat,45.08735836946711,46.35945844517187
+high renter share,late,stayed_within5,+0-5%,43.71874362777241,43.962124696535454
+high renter share,late,stayed_within5,+5-10%,42.8038149672514,43.13659399037528
+high renter share,late,stayed_within5,+10-20%,42.073704606184116,41.14326492876551
+high renter share,late,stayed_within5,+20-50%,40.5365497235182,38.64029825032087
+high renter share,late,stayed_within5,+50% or more,39.08127444551454,36.0567744519526
+high renter share,late,to_lower_rent,Shrank or flat,37.82464430517338,36.65246471393263
+high renter share,late,to_lower_rent,+0-5%,38.17654955380926,38.50203378866046
+high renter share,late,to_lower_rent,+5-10%,38.85119422204743,39.676583246447095
+high renter share,late,to_lower_rent,+10-20%,40.25791108592489,40.6911719507827
+high renter share,late,to_lower_rent,+20-50%,43.38795084787751,43.369939887528226
+high renter share,late,to_lower_rent,+50% or more,46.701454123439504,46.50095748683418
+high renter share,all years,left,Shrank or flat,14.207157918875208,14.610288199850368
+high renter share,all years,left,+0-5%,14.374267781425566,14.073083827435202
+high renter share,all years,left,+5-10%,14.500977148885394,14.018801263104963
+high renter share,all years,left,+10-20%,14.991541121615453,15.068937072560532
+high renter share,all years,left,+20-50%,15.628616341615455,16.23921559304232
+high renter share,all years,left,+50% or more,16.41999306963122,17.292520906304688
+high renter share,all years,left_metro,Shrank or flat,19.787278467312422,19.07455529054121
+high renter share,all years,left_metro,+0-5%,20.409511193047656,20.55465933962329
+high renter share,all years,left_metro,+5-10%,21.34063691158351,21.616073846461095
+high renter share,all years,left_metro,+10-20%,22.079727787465515,22.52522055492857
+high renter share,all years,left_metro,+20-50%,24.25271238231642,24.609600485040435
+high renter share,all years,left_metro,+50% or more,26.518535543280915,26.502750784302513
+high renter share,all years,left_far50,Shrank or flat,19.67708283129923,19.199729079631748
+high renter share,all years,left_far50,+0-5%,20.099892439487093,19.855786105588145
+high renter share,all years,left_far50,+5-10%,20.932145823387255,21.14189272278445
+high renter share,all years,left_far50,+10-20%,21.750779314624722,22.521684554924825
+high renter share,all years,left_far50,+20-50%,23.806821575907133,24.688226183157383
+high renter share,all years,left_far50,+50% or more,25.62252273374522,25.801701783490035
+high renter share,all years,stayed_within5,Shrank or flat,48.053555155460984,49.206372697602056
+high renter share,all years,stayed_within5,+0-5%,46.3648230057037,46.69184243019197
+high renter share,all years,stayed_within5,+5-10%,45.410140413751556,45.715091389157706
+high renter share,all years,stayed_within5,+10-20%,44.47022207679774,43.41763140220751
+high renter share,all years,stayed_within5,+20-50%,42.540749932249824,40.36594410473634
+high renter share,all years,stayed_within5,+50% or more,40.501204025001165,37.26909579754582
+high renter share,all years,to_lower_rent,Shrank or flat,38.0348029275136,37.01196016241762
+high renter share,all years,to_lower_rent,+0-5%,38.30633579398052,38.58763987266769
+high renter share,all years,to_lower_rent,+5-10%,38.98567193676292,39.761298432908596
+high renter share,all years,to_lower_rent,+10-20%,40.600319851120105,41.023628536136705
+high renter share,all years,to_lower_rent,+20-50%,43.45424103513656,43.431849702169345
+high renter share,all years,to_lower_rent,+50% or more,46.731457793269584,46.45692661750183
+"high renter share, low rent",early,left,Shrank or flat,15.875358943804915,16.167417053144014
+"high renter share, low rent",early,left,+0-5%,16.035391683458855,15.89795477896183
+"high renter share, low rent",early,left,+5-10%,16.07336751233034,15.758273844047908
+"high renter share, low rent",early,left,+10-20%,16.413802195615162,16.055107616922683
+"high renter share, low rent",early,left,+20-50%,16.48751061423125,16.646829020814714
+"high renter share, low rent",early,left,+50% or more,16.250953355080885,16.300033476552347
+"high renter share, low rent",early,left_metro,Shrank or flat,15.498319809269782,14.865027406434844
+"high renter share, low rent",early,left_metro,+0-5%,16.866611333446272,16.69644394667659
+"high renter share, low rent",early,left_metro,+5-10%,17.283062246860542,18.0553949825427
+"high renter share, low rent",early,left_metro,+10-20%,18.516621044749414,18.972662695057807
+"high renter share, low rent",early,left_metro,+20-50%,19.842867418204808,21.871352062896392
+"high renter share, low rent",early,left_metro,+50% or more,21.144843041304956,22.133261386739658
+"high renter share, low rent",early,left_far50,Shrank or flat,16.2270946872105,15.495534555304507
+"high renter share, low rent",early,left_far50,+0-5%,17.52071081225071,17.354142936608987
+"high renter share, low rent",early,left_far50,+5-10%,17.771370579741536,18.446173149281268
+"high renter share, low rent",early,left_far50,+10-20%,19.170256828274514,19.91499809837447
+"high renter share, low rent",early,left_far50,+20-50%,20.519692286200108,22.784906766931957
+"high renter share, low rent",early,left_far50,+50% or more,21.427658472019612,22.77370909466321
+"high renter share, low rent",early,stayed_within5,Shrank or flat,54.444616840499386,55.35990124308502
+"high renter share, low rent",early,stayed_within5,+0-5%,50.985828196392845,50.979909486224194
+"high renter share, low rent",early,stayed_within5,+5-10%,50.337031902403176,50.32476167424761
+"high renter share, low rent",early,stayed_within5,+10-20%,49.740324332348294,48.619320498856105
+"high renter share, low rent",early,stayed_within5,+20-50%,48.40808452032282,45.691579338297224
+"high renter share, low rent",early,stayed_within5,+50% or more,47.39708836446079,44.267664712570046
+"high renter share, low rent",early,to_lower_rent,Shrank or flat,24.402631958332083,26.068106554539845
+"high renter share, low rent",early,to_lower_rent,+0-5%,24.34859218420701,23.500446111098057
+"high renter share, low rent",early,to_lower_rent,+5-10%,23.841931751382823,23.361060935239706
+"high renter share, low rent",early,to_lower_rent,+10-20%,25.479467113864374,23.978733115564562
+"high renter share, low rent",early,to_lower_rent,+20-50%,24.394326356709787,23.32794995452446
+"high renter share, low rent",early,to_lower_rent,+50% or more,21.019503325702615,17.26938191122997
+"high renter share, low rent",late,left,Shrank or flat,13.252824100805235,13.442206246560746
+"high renter share, low rent",late,left,+0-5%,13.517426851495575,13.442218076951308
+"high renter share, low rent",late,left,+5-10%,13.492306469185129,13.310276662509603
+"high renter share, low rent",late,left,+10-20%,14.034138386481297,13.725382428177769
+"high renter share, low rent",late,left,+20-50%,14.12739776843297,14.292956162635788
+"high renter share, low rent",late,left,+50% or more,15.06713951302854,15.044133602892504
+"high renter share, low rent",late,left_metro,Shrank or flat,19.278523077307835,18.601997153603328
+"high renter share, low rent",late,left_metro,+0-5%,20.113681148780298,19.907255757184274
+"high renter share, low rent",late,left_metro,+5-10%,20.58077805710463,21.29815746052448
+"high renter share, low rent",late,left_metro,+10-20%,21.853256917896378,22.358886662094925
+"high renter share, low rent",late,left_metro,+20-50%,23.148902132467732,24.7107019493455
+"high renter share, low rent",late,left_metro,+50% or more,24.963969029525828,26.910449457043782
+"high renter share, low rent",late,left_far50,Shrank or flat,20.167448526126485,19.439612074236493
+"high renter share, low rent",late,left_far50,+0-5%,20.838293717283655,20.627705856589916
+"high renter share, low rent",late,left_far50,+5-10%,21.286546853206424,21.92630157052241
+"high renter share, low rent",late,left_far50,+10-20%,22.64626304473612,23.373519916628243
+"high renter share, low rent",late,left_far50,+20-50%,24.070930673028304,25.86969935080256
+"high renter share, low rent",late,left_far50,+50% or more,25.568576666311166,27.19376635492663
+"high renter share, low rent",late,stayed_within5,Shrank or flat,49.35338139699876,50.50119120060325
+"high renter share, low rent",late,stayed_within5,+0-5%,46.724544104466915,46.73488404670252
+"high renter share, low rent",late,stayed_within5,+5-10%,45.99180854443207,46.073199830666624
+"high renter share, low rent",late,stayed_within5,+10-20%,45.55529140738864,44.17082634687226
+"high renter share, low rent",late,stayed_within5,+20-50%,44.47117100357606,41.93435348306021
+"high renter share, low rent",late,stayed_within5,+50% or more,42.886498106298674,39.04180960937072
+"high renter share, low rent",late,to_lower_rent,Shrank or flat,23.329145524432647,24.852749601752073
+"high renter share, low rent",late,to_lower_rent,+0-5%,23.43087831437796,22.76794706552119
+"high renter share, low rent",late,to_lower_rent,+5-10%,23.047493003117438,22.828166101785193
+"high renter share, low rent",late,to_lower_rent,+10-20%,24.35065952339556,22.953448515869205
+"high renter share, low rent",late,to_lower_rent,+20-50%,23.167183301755752,22.53894697169715
+"high renter share, low rent",late,to_lower_rent,+50% or more,20.350789606054043,16.345722641754076
+"high renter share, low rent",all years,left,Shrank or flat,14.640677986596565,14.916312356262498
+"high renter share, low rent",all years,left,+0-5%,14.906429790772794,14.781473087575899
+"high renter share, low rent",all years,left,+5-10%,14.934043811953291,14.677608987677983
+"high renter share, low rent",all years,left,+10-20%,15.38279107614081,15.007794152191604
+"high renter share, low rent",all years,left,+20-50%,15.432511856421538,15.581404897718924
+"high renter share, low rent",all years,left,+50% or more,15.839113023348332,15.820075586792536
+"high renter share, low rent",all years,left_metro,Shrank or flat,16.92556339900935,16.30165141105057
+"high renter share, low rent",all years,left_metro,+0-5%,18.162078477109496,17.961757573251568
+"high renter share, low rent",all years,left_metro,+5-10%,18.547162454564692,19.264820623447587
+"high renter share, low rent",all years,left_metro,+10-20%,19.78668235200574,20.273364396485636
+"high renter share, low rent",all years,left_metro,+20-50%,21.2939425847715,23.059774356553618
+"high renter share, low rent",all years,left_metro,+50% or more,22.854428715923916,24.373208245782255
+"high renter share, low rent",all years,left_far50,Shrank or flat,17.680368073539036,16.971405002022593
+"high renter share, low rent",all years,left_far50,+0-5%,18.782669528373443,18.589071449497176
+"high renter share, low rent",all years,left_far50,+5-10%,19.075884843430067,19.712704272301778
+"high renter share, low rent",all years,left_far50,+10-20%,20.41640444550664,21.158395632368865
+"high renter share, low rent",all years,left_far50,+20-50%,21.984809213054085,23.979456533773188
+"high renter share, low rent",all years,left_far50,+50% or more,23.24776597129575,24.76814534892215
+"high renter share, low rent",all years,stayed_within5,Shrank or flat,52.480351324983694,53.52001185276666
+"high renter share, low rent",all years,stayed_within5,+0-5%,49.2811978916141,49.27281360386184
+"high renter share, low rent",all years,stayed_within5,+5-10%,48.602084186916436,48.62837686526756
+"high renter share, low rent",all years,stayed_within5,+10-20%,48.025357178273914,46.776357604074
+"high renter share, low rent",all years,stayed_within5,+20-50%,46.72650639019941,44.03904684104617
+"high renter share, low rent",all years,stayed_within5,+50% or more,45.098055895442315,41.5728598632558
+"high renter share, low rent",all years,to_lower_rent,Shrank or flat,23.996436517237196,25.60715516490798
+"high renter share, low rent",all years,to_lower_rent,+0-5%,23.98080315244697,23.21357277704615
+"high renter share, low rent",all years,to_lower_rent,+5-10%,23.548050126297177,23.17252862015566
+"high renter share, low rent",all years,to_lower_rent,+10-20%,24.979186721607025,23.516615452887486
+"high renter share, low rent",all years,to_lower_rent,+20-50%,23.82043003442618,22.974042085008307
+"high renter share, low rent",all years,to_lower_rent,+50% or more,20.734233017933335,16.854968838949834
+quiet before 2014,early,left,Shrank or flat,13.780200661439569,14.283971936127413
+quiet before 2014,early,left,+0-5%,13.57180913003602,13.405536273192505
+quiet before 2014,early,left,+5-10%,13.944183248927203,13.237789065001039
+quiet before 2014,early,left,+10-20%,14.265733939118041,13.79869055513871
+quiet before 2014,early,left,+20-50%,14.361285981583498,14.013478748665428
+quiet before 2014,early,left,+50% or more,16.265598141565874,16.605545049953996
+quiet before 2014,early,left_metro,Shrank or flat,17.781604232465654,17.132722389831688
+quiet before 2014,early,left_metro,+0-5%,18.908868675499463,19.196843034975476
+quiet before 2014,early,left_metro,+5-10%,18.789555649036487,19.273994923225068
+quiet before 2014,early,left_metro,+10-20%,18.90311165452035,19.709409425794053
+quiet before 2014,early,left_metro,+20-50%,20.421812584659506,21.168011406352974
+quiet before 2014,early,left_metro,+50% or more,23.262273976227373,23.930431705041432
+quiet before 2014,early,left_far50,Shrank or flat,17.291611650136147,16.95393953971155
+quiet before 2014,early,left_far50,+0-5%,18.211236006515353,18.308003358164378
+quiet before 2014,early,left_far50,+5-10%,17.803489173072304,18.18219911619922
+quiet before 2014,early,left_far50,+10-20%,18.267261108682344,18.95717701270673
+quiet before 2014,early,left_far50,+20-50%,19.82618449877363,20.490447701979658
+quiet before 2014,early,left_far50,+50% or more,22.494600789875165,23.47534861197277
+quiet before 2014,early,stayed_within5,Shrank or flat,49.36143498361041,50.13947737590577
+quiet before 2014,early,stayed_within5,+0-5%,47.64631045845026,47.33939078882452
+quiet before 2014,early,stayed_within5,+5-10%,48.94013398603052,48.39555675276767
+quiet before 2014,early,stayed_within5,+10-20%,48.832533578898676,47.82085277637703
+quiet before 2014,early,stayed_within5,+20-50%,46.27306429474764,44.27327880227818
+quiet before 2014,early,stayed_within5,+50% or more,42.66588484052177,39.159213342726
+quiet before 2014,early,to_lower_rent,Shrank or flat,45.98120659951866,45.08582108780654
+quiet before 2014,early,to_lower_rent,+0-5%,46.551834987320646,46.90186873423172
+quiet before 2014,early,to_lower_rent,+5-10%,42.266116181814866,43.314674338866084
+quiet before 2014,early,to_lower_rent,+10-20%,41.398411204765424,42.0574843667524
+quiet before 2014,early,to_lower_rent,+20-50%,40.614875607293385,41.856581585310295
+quiet before 2014,early,to_lower_rent,+50% or more,47.578253643458424,50.501470171440005
+quiet before 2014,late,left,Shrank or flat,11.513560167465855,11.918339138932868
+quiet before 2014,late,left,+0-5%,11.456789746544441,11.303571988361746
+quiet before 2014,late,left,+5-10%,11.75793842946275,11.287797491691212
+quiet before 2014,late,left,+10-20%,12.208292934246552,11.96560048242453
+quiet before 2014,late,left,+20-50%,12.331640204163216,12.065763339825121
+quiet before 2014,late,left,+50% or more,14.931260225914347,15.08287134778575
+quiet before 2014,late,left_metro,Shrank or flat,21.533777417316724,20.592390913645378
+quiet before 2014,late,left_metro,+0-5%,22.35540077140687,22.763103173403433
+quiet before 2014,late,left_metro,+5-10%,22.32733035351399,22.96591085239931
+quiet before 2014,late,left_metro,+10-20%,22.73539663015152,23.73221860025423
+quiet before 2014,late,left_metro,+20-50%,24.232037932921845,25.35775116371557
+quiet before 2014,late,left_metro,+50% or more,27.092255703595235,28.63499295366113
+quiet before 2014,late,left_far50,Shrank or flat,21.309797897087314,20.697545211583694
+quiet before 2014,late,left_far50,+0-5%,21.8664631826565,22.098489822101925
+quiet before 2014,late,left_far50,+5-10%,21.62667492119538,22.12657882322677
+quiet before 2014,late,left_far50,+10-20%,22.306730609035267,23.054404564569065
+quiet before 2014,late,left_far50,+20-50%,23.9477971999248,24.931368650430162
+quiet before 2014,late,left_far50,+50% or more,26.275161525274395,27.836108821206658
+quiet before 2014,late,stayed_within5,Shrank or flat,44.66923553298053,45.73142802725067
+quiet before 2014,late,stayed_within5,+0-5%,43.35903140351176,42.92642004811898
+quiet before 2014,late,stayed_within5,+5-10%,44.55830660887556,43.85780819702209
+quiet before 2014,late,stayed_within5,+10-20%,44.28844032209709,43.268841344012394
+quiet before 2014,late,stayed_within5,+20-50%,41.81133276613886,39.53059239206647
+quiet before 2014,late,stayed_within5,+50% or more,38.588336632624376,34.79555377209972
+quiet before 2014,late,to_lower_rent,Shrank or flat,45.88147942459229,44.68550172083371
+quiet before 2014,late,to_lower_rent,+0-5%,46.6378422505322,47.10965012661655
+quiet before 2014,late,to_lower_rent,+5-10%,42.3325335705244,43.541753073251535
+quiet before 2014,late,to_lower_rent,+10-20%,41.06403566011511,41.946228295953226
+quiet before 2014,late,to_lower_rent,+20-50%,41.7257295930798,43.13663959751395
+quiet before 2014,late,to_lower_rent,+50% or more,46.51423706012418,49.53042995402278
+quiet before 2014,all years,left,Shrank or flat,12.704636563195535,13.191186722408888
+quiet before 2014,all years,left,+0-5%,12.597787580955725,12.422217810309968
+quiet before 2014,all years,left,+5-10%,12.91332896258895,12.309663885228817
+quiet before 2014,all years,left,+10-20%,13.297806658166209,12.922700320801273
+quiet before 2014,all years,left,+20-50%,13.386252103737206,13.039216852505858
+quiet before 2014,all years,left,+50% or more,15.607323199081414,15.855864275705983
+quiet before 2014,all years,left_metro,Shrank or flat,19.36708618902216,18.578571173681617
+quiet before 2014,all years,left_metro,+0-5%,20.395520684048286,20.73470830784458
+quiet before 2014,all years,left_metro,+5-10%,20.289282958309936,20.900576331460172
+quiet before 2014,all years,left_metro,+10-20%,20.560542281134293,21.473389952127306
+quiet before 2014,all years,left_metro,+20-50%,22.149296756976433,23.065564953493375
+quiet before 2014,all years,left_metro,+50% or more,25.67825355371096,26.781267650982834
+quiet before 2014,all years,left_far50,Shrank or flat,18.977535389208516,18.490645456967034
+quiet before 2014,all years,left_far50,+0-5%,19.77140608266756,19.941276501027687
+quiet before 2014,all years,left_far50,+5-10%,19.41688189426477,19.890863363764733
+quiet before 2014,all years,left_far50,+10-20%,19.98315412197642,20.71303797763093
+quiet before 2014,all years,left_far50,+20-50%,21.61906800019475,22.42293684002861
+quiet before 2014,all years,left_far50,+50% or more,24.91056573183728,26.25124860071562
+quiet before 2014,all years,stayed_within5,Shrank or flat,47.40989511936349,48.34787314103127
+quiet before 2014,all years,stayed_within5,+0-5%,45.84321625209197,45.46389338061721
+quiet before 2014,all years,stayed_within5,+5-10%,47.124399201890604,46.48628812745555
+quiet before 2014,all years,stayed_within5,+10-20%,46.84902494268273,45.77177638095976
+quiet before 2014,all years,stayed_within5,+20-50%,44.32989950399826,42.16525663243382
+quiet before 2014,all years,stayed_within5,+50% or more,40.35429504690878,36.68652253972698
+quiet before 2014,all years,to_lower_rent,Shrank or flat,45.99382703477277,44.95250394132012
+quiet before 2014,all years,to_lower_rent,+0-5%,46.60292761264347,47.01498089882652
+quiet before 2014,all years,to_lower_rent,+5-10%,42.354299087014574,43.49123066283321
+quiet before 2014,all years,to_lower_rent,+10-20%,41.343804297745685,42.10155260559065
+quiet before 2014,all years,to_lower_rent,+20-50%,41.15388183010725,42.50862182250176
+quiet before 2014,all years,to_lower_rent,+50% or more,47.33476069674897,50.39356760545851

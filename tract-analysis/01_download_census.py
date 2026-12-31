@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 import requests
 
-from common import INCOME_BRACKETS, MOVER_ORIGINS, RAW, RENT_BRACKETS, URL_ACS2010, URL_ACS2019, URL_CBSA, URL_CENPOP
+from common import INCOME_BRACKETS, MOVER_ORIGINS, RAW, RENT_BRACKETS, URL_ACS2010, URL_ACS2019, URL_ACS2024, URL_CBSA, URL_CBSA2023, URL_CENPOP
 
 STATE_DIRS = {
     "al": "Alabama", "ak": "Alaska", "az": "Arizona", "ar": "Arkansas", "ca": "California",
@@ -78,8 +78,8 @@ def fetch_acs2019(dest):
     print("saved", dest.name, len(df), "tracts")
 
 
-def tracts2019(table):
-    df = pd.read_csv(io.BytesIO(get(f"{URL_ACS2019}/acsdt5y2019-{table}.dat")), sep="|", dtype=str)
+def tracts2019(table, url=None):
+    df = pd.read_csv(io.BytesIO(get(url or f"{URL_ACS2019}/acsdt5y2019-{table}.dat")), sep="|", dtype=str)
     df = df[df.GEO_ID.str.startswith("1400000US") & ~df.GEO_ID.str.startswith("1400000US72")]
     return df.assign(tract=df.GEO_ID.str[9:]).set_index("tract")
 
@@ -117,6 +117,37 @@ def fetch_acs2019_extras():
         print("saved", dest.name, len(df), "tracts")
 
 
+def fetch_acs_origins():
+    """B07201, movers by whether they came from another metro, for 2015-19 and 2020-24; B25034 for 2020-24."""
+    cells = {"B07201_E003": "movers", "B07201_E004": "same_metro", "B07201_E007": "other_metro",
+             "B07201_E010": "micro", "B07201_E013": "rural"}
+    built = {"B25034_E001": "units", "B25034_E002": "built2020on", "B25034_E003": "built2010_19"}
+    for year, url, table, cols in ((2019, URL_ACS2019, "b07201", cells), (2024, URL_ACS2024, "b07201", cells),
+                                   (2024, URL_ACS2024, "b25034", built)):
+        dest = RAW / f"acs5_{year}_tract_{table}.csv"
+        if dest.exists():
+            continue
+        df = pd.read_csv(io.BytesIO(get(f"{url}/acsdt5y{year}-{table}.dat")), sep="|", dtype=str)
+        df = df[df.GEO_ID.str.startswith("1400000US") & ~df.GEO_ID.str.startswith("1400000US72")]
+        df["tract"] = df.GEO_ID.str[9:]
+        df[["tract", *cols]].rename(columns=cols).to_csv(dest, index=False)
+        print("saved", dest.name, len(df), "tracts")
+
+
+def fetch_acs_county_origins():
+    """B07003, movers by whether they came from another county or state, for 2006-10, 2015-19 and 2020-24."""
+    fetch_acs2010(RAW / "acs5_2010_tract_b07003.csv", 22,          # B07003 starts at field 109
+                  {"same_county": ("e", 115), "other_county": ("e", 118), "other_state": ("e", 121)})
+    cols = {"B07003_E007": "same_county", "B07003_E010": "other_county", "B07003_E013": "other_state"}
+    for year, url in ((2019, URL_ACS2019), (2024, URL_ACS2024)):
+        dest = RAW / f"acs5_{year}_tract_b07003.csv"
+        if dest.exists():
+            continue
+        df = tracts2019("b07003", f"{url}/acsdt5y{year}-b07003.dat")
+        df[list(cols)].rename(columns=cols).to_csv(dest)
+        print("saved", dest.name, len(df), "tracts")
+
+
 def fetch_rent(dest):
     """B25064 median gross rent for metro/micro areas; 2015-19 ACS uses the Sept 2018 CBSA codes."""
     if dest.exists():
@@ -142,4 +173,7 @@ if __name__ == "__main__":
     fetch_acs2019(RAW / "acs5_2019_tract.csv")
     fetch_rent2019()
     fetch_acs2019_extras()
+    fetch_acs_origins()
+    fetch_acs_county_origins()
+    fetch_file(URL_CBSA2023, RAW / "cbsa_2023.xlsx")
     fetch_rent(RAW / "acs5_2019_metro_rent.csv")

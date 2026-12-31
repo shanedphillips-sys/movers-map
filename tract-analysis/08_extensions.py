@@ -28,7 +28,8 @@ MAX_BUILT_2000S, MAX_BUILT_2010_13 = 5, 2
 
 
 def fit(formula, d, term, scale=10, weights="movers", cluster="cbsa"):
-    if cluster and d[cluster].nunique() < 2:            # no standard error from a single metro
+    # No answer from a single metro, or from metros with one tract each.
+    if cluster and (d[cluster].value_counts() > 1).sum() < 2:
         return {k: np.nan for k in ("estimate", "ci_low", "ci_high", "p", "n")}
     m = pf.feols(formula, d, weights=weights, vcov={"CRV1": cluster} if cluster else "hetero")
     ci = m.confint().loc[term]

@@ -29,6 +29,7 @@ def sample_paths(sample):
 # Lower bounds of the B25063 gross-rent brackets. The 2006-10 table stops at "$2,000 or more".
 RENT_BRACKETS = (0, *range(100, 800, 50), 800, 900, 1000, 1250, 1500, 2000, 2500, 3000, 3500)
 DISTANCES = (50, 100)                   # miles
+LOCAL_MILES = (1, 3, 5, 10, 25)          # for "how local is local"
 MIN_BASE_UNITS = 200                    # drop tracts with almost no housing at baseline
 MIN_MOVERS = 100                        # drop tracts with almost no in-movers, all years pooled
 
@@ -49,6 +50,9 @@ URL_CBSA = ("https://www2.census.gov/programs-surveys/metro-micro/geographies/"
 _SF = "https://www2.census.gov/programs-surveys/acs/summary_file"
 URL_ACS2010 = f"{_SF}/2010/data/5_year_seq_by_state"
 URL_ACS2019 = f"{_SF}/2019/prototype/5YRData"
+URL_ACS2024 = f"{_SF}/2024/table-based-SF/data/5YRData"
+URL_CBSA2023 = ("https://www2.census.gov/programs-surveys/metro-micro/geographies/"
+                "reference-files/2023/delineation-files/list1_2023.xlsx")
 
 # (organization, dataset, detail, link)
 SOURCES = [
@@ -84,6 +88,24 @@ SOURCES = [
     ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
      "Table B07010 - Geographical Mobility in the Past Year by Individual Income (tract)",
      f"{URL_ACS2019}/acsdt5y2019-b07010.dat"),
+    ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
+     "Table B07201 - Geographical Mobility in the Past Year, Metropolitan Statistical Area Level (tract)",
+     f"{URL_ACS2019}/acsdt5y2019-b07201.dat"),
+    ("U.S. Census Bureau", "2006-2010 American Community Survey 5-year estimates",
+     "Table B07003 - Geographical Mobility in the Past Year by Sex, all movers by origin (tract)", URL_ACS2010),
+    ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
+     "Table B07003 - Geographical Mobility in the Past Year by Sex, all movers by origin (tract)",
+     f"{URL_ACS2019}/acsdt5y2019-b07003.dat"),
+    ("U.S. Census Bureau", "2020-2024 American Community Survey 5-year estimates",
+     "Table B07003 - Geographical Mobility in the Past Year by Sex, all movers by origin (tract)",
+     f"{URL_ACS2024}/acsdt5y2024-b07003.dat"),
+    ("U.S. Census Bureau", "2020-2024 American Community Survey 5-year estimates",
+     "Table B07201 - Geographical Mobility in the Past Year, Metropolitan Statistical Area Level (tract)",
+     f"{URL_ACS2024}/acsdt5y2024-b07201.dat"),
+    ("U.S. Census Bureau", "2020-2024 American Community Survey 5-year estimates",
+     "Table B25034 - Year Structure Built (tract)", f"{URL_ACS2024}/acsdt5y2024-b25034.dat"),
+    ("U.S. Census Bureau / OMB", "Core Based Statistical Area delineations, July 2023",
+     "List 1 - used only with the 2020-24 ACS, which uses these boundaries", URL_CBSA2023),
     ("U.S. Census Bureau", "2010 Census Centers of Population",
      "Mean center of population by block group", URL_CENPOP),
     ("U.S. Census Bureau / OMB", "Core Based Statistical Area delineations, September 2018",
