@@ -9,11 +9,12 @@ import numpy as np
 import pandas as pd
 import pyfixest as pf
 
-from common import DISTANCES, MIN_BASE_UNITS, MIN_MOVERS, OUT, SOURCES, WORK
+from common import DISTANCES, MIN_BASE_UNITS, MIN_MOVERS, OUT, RAW, RENT_GROUPS, SOURCES, WORK, recode_tract
 
 COUNTS = (["other_metro", "outside_metro"] + [f"far{m}" for m in DISTANCES]
           + [f"other_metro_far{m}" for m in DISTANCES])
-HOUSING = ["built2010_pct", "net_growth_pct"]
+MAIN = "dec_growth_pct"                 # 2010 to 2020 Census; the other two are ACS
+HOUSING = [MAIN, "built2010_pct", "net_growth_pct"]
 
 
 def shares(flows):
@@ -21,6 +22,35 @@ def shares(flows):
     for c in COUNTS:
         t[c + "_pct"] = 100 * t[c] / t.movers.where(t.movers > 0)
     return t
+
+
+def tercile(x):
+    """Equal-count thirds; tied values stay together (tract rents are top-coded at $2,000+)."""
+    return pd.cut(x.rank(pct=True), [0, 1 / 3, 2 / 3, 1], labels=RENT_GROUPS).astype(object)
+
+
+def add_rent_groups(d):
+    """Three ways to split by median gross rent.
+
+    metro_rent : metros in thirds, 2015-19 ACS (its metro definitions match ours)
+    tract_rent : tracts in thirds nationally, 2006-10 ACS. The earlier survey is deliberate: new
+                 buildings raise a tract's own median rent, so later rents would partly sort
+                 tracts by how much they built.
+    tract_rent_in_metro : tracts in thirds within their own metro, 2006-10 ACS
+    """
+    rent = pd.read_csv(RAW / "acs5_2019_metro_rent.csv", dtype={"cbsa": str}).set_index("cbsa").median_rent
+    rent = rent.reindex(d.cbsa.unique())
+    if rent.isna().any():
+        raise SystemExit(f"No median rent for {list(rent[rent.isna()].index)}")
+    d["median_metro_rent"], d["metro_rent"] = d.cbsa.map(rent), d.cbsa.map(tercile(rent))
+    t = pd.read_csv(RAW / "acs5_2010_tract_rent.csv", dtype={"tract": str})
+    t["tract"] = recode_tract(t.tract)
+    t["rent"] = pd.to_numeric(t.B25064_001E, errors="coerce")
+    d["median_tract_rent"] = d.tract.map(t[t.rent > 0].set_index("tract").rent)
+    print(f"tracts with no 2006-10 median rent (few renters): {d.median_tract_rent.isna().sum():,}")
+    d["tract_rent"] = tercile(d.median_tract_rent)
+    d["tract_rent_in_metro"] = d.groupby("cbsa").median_tract_rent.transform(tercile)
+    return d
 
 
 def build():
@@ -39,18 +69,19 @@ def build():
     print(f"change = {yrs[-k:]} minus {yrs[:k]}")
 
     n0 = len(d)
-    d = d[d.cbsa.notna() & (d.units_base >= MIN_BASE_UNITS) & (d.movers >= MIN_MOVERS)
-          & (d.units_end > 0)].copy()
+    d = d[d.cbsa.notna() & (d.units2010 >= MIN_BASE_UNITS) & (d.movers >= MIN_MOVERS)].copy()
     print(f"analysis sample: {len(d):,} metro tracts of {n0:,} matched tracts")
     d.attrs["years"] = len(yrs)
+
+    d = add_rent_groups(d)
     for h in HOUSING:       # winsorize: a handful of greenfield tracts grow by 1,000%+
         d[h + "_w"] = d[h].clip(*d[h].quantile([.01, .99]))
     return d
 
 
-def regressions(d):
+def regressions(d, housing=(MAIN,)):
     rows = []
-    for h in HOUSING:
+    for h in housing:
         for c in COUNTS:
             for model, y, fe in (("raw", c + "_pct", ""), ("within metro", c + "_pct", " | cbsa"),
                                  ("change, within metro", c + "_chg", " | cbsa")):
@@ -65,22 +96,24 @@ def regressions(d):
 
 
 def robustness(d):
-    """Within-metro slope on built2010_pct under other reasonable choices, main outcomes only."""
-    big = d.groupby("cbsa").units_base.transform("sum") >= 400_000
-    precise = d.units_built2010_moe < .5 * d.units_built2010
-    d = d.assign(log_units=np.log(d.units_base), any_built=(d.units_built2010 > 0).astype(int))
-    specs = {"main": (d, "built2010_pct_w", "", "movers"),
-             "unweighted": (d, "built2010_pct_w", "", None),
-             "not winsorized": (d, "built2010_pct", "", "movers"),
-             "county fixed effects": (d, "built2010_pct_w", "county", "movers"),
-             "control: log baseline units": (d, "built2010_pct_w + log_units", "", "movers"),
-             "control: outside share in early years": (d, "built2010_pct_w + EARLY", "", "movers"),
-             "metros with 400k+ units": (d[big], "built2010_pct_w", "", "movers"),
-             "smaller metros": (d[~big], "built2010_pct_w", "", "movers"),
-             "tracts with zero or precisely measured new units":
-                 (d[precise | (d.units_built2010 == 0)], "built2010_pct_w", "", "movers")}
+    """Within-metro slope on the main measure under other reasonable choices, main outcomes only."""
+    big = d.groupby("cbsa").units2010.transform("sum") >= 400_000
+    d = d.assign(log_units=np.log(d.units2010))
+    x = MAIN + "_w"
+    specs = {"main": (d, x, "", "movers"),
+             "unweighted": (d, x, "", None),
+             "not winsorized": (d, MAIN, "", "movers"),
+             "county fixed effects": (d, x, "county", "movers"),
+             "control: log 2010 units": (d, x + " + log_units", "", "movers"),
+             "control: outside share in early years": (d, x + " + EARLY", "", "movers"),
+             "metros with 400k+ units": (d[big], x, "", "movers"),
+             "smaller metros": (d[~big], x, "", "movers"),
+             "growing tracts only": (d[d[MAIN] > 0], x, "", "movers"),
+             "shrinking tracts only": (d[d[MAIN] < 0], x, "", "movers")}
     rows = []
     for name, (s, rhs, fe, w) in specs.items():
+        if s.empty:
+            continue
         for c in ("other_metro", "far50", "far100"):
             late = "EARLY" in rhs       # late-years share, holding the early-years share fixed
             y = f"{c}_late" if late else f"{c}_pct"
@@ -99,6 +132,7 @@ def timing(d, flows):
 
     For each year, regress that year's outcome on units built 2010-13 and 2014 or later
     together. A slope on 2014-or-later housing in 2011-13 cannot be an effect of that housing.
+    This needs the ACS: the Census gives no date within the decade.
     log_movers is a check that MIGRATE registers new construction at all.
     """
     x = ["built2010_13_pct", "built2014on_pct"]
@@ -106,7 +140,7 @@ def timing(d, flows):
     rows = []
     for year, f in flows.groupby("year"):
         t = d[["tract", "cbsa"] + x].merge(shares(f).reset_index(), on="tract")
-        t = t[t.movers > 0].assign(log_movers=lambda v: 100 * np.log(v.movers))
+        t = t[t.movers > 0].dropna(subset=x).assign(log_movers=lambda v: 100 * np.log(v.movers))
         for y in ("other_metro_pct", "far50_pct", "far100_pct", "log_movers"):
             m = pf.feols(f"{y} ~ {' + '.join(x)} | cbsa", t, vcov={"CRV1": "cbsa"},
                          weights=None if y == "log_movers" else "movers")
@@ -117,15 +151,15 @@ def timing(d, flows):
 
 
 def bins(d):
-    """Shares by % of units built since 2010.
+    """Shares by growth in housing units, 2010 to 2020 Census.
 
     pct     : share of all movers into the bin's tracts
     metro_adj: average gap from the tract's own metro, added back to the overall share, so
                bins are compared as if they had the same mix of metros
     """
-    cuts = [-1, 0, 2, 5, 10, 20, 35, 100]
-    labels = ["0%", "0-2%", "2-5%", "5-10%", "10-20%", "20-35%", "35%+"]
-    d = d.assign(bin=pd.cut(d.built2010_pct, cuts, labels=labels))
+    cuts = [-101, -5, 0, 5, 10, 20, 50, np.inf]
+    labels = ["Lost 5%+", "Lost 0-5%", "+0-5%", "+5-10%", "+10-20%", "+20-50%", "+50% or more"]
+    d = d.assign(bin=pd.cut(d[MAIN], cuts, labels=labels))
     rows = []
     for c in COUNTS:
         m = d.groupby("cbsa")[[c, "movers"]].transform("sum")
@@ -142,17 +176,34 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     d = build()
     d.to_csv(WORK / "tract_analysis_file.csv", index=False)
-    r, q = regressions(d), bins(d)
-    r.to_csv(OUT / "regressions.csv", index=False)
-    q.to_csv(OUT / "new_housing_bins.csv", index=False)
+    flows = pd.read_csv(WORK / "tract_inflows_by_year.csv", dtype={"tract": str})
+    groups = {("all", "all"): d}
+    for k in ("metro_rent", "tract_rent", "tract_rent_in_metro"):
+        groups |= {(k, g): d[d[k] == g] for g in RENT_GROUPS}
+    for s in groups.values():
+        s.attrs = d.attrs
+
+    def by_group(fn, *args):
+        return pd.concat([fn(s, *args).assign(grouping=k, rent_group=g) for (k, g), s in groups.items()])
+
+    summary = pd.DataFrame([{
+        "grouping": k, "rent_group": g, "metros": s.cbsa.nunique(), "tracts": len(s),
+        "min_rent": s[rc].min(), "max_rent": s[rc].max(), "units2010": s.units2010.sum(),
+        "growth_pct": 100 * (s.units2020.sum() / s.units2010.sum() - 1),
+        **{c + "_pct": 100 * s[c].sum() / s.movers.sum() for c in ("other_metro", "far50", "far100")}}
+        for (k, g), s in groups.items()
+        for rc in ["median_metro_rent" if k == "metro_rent" else "median_tract_rent"]])
+    r = pd.concat([by_group(regressions),       # ACS housing measures: all metros only
+                   regressions(d, HOUSING[1:]).assign(grouping="all", rent_group="all")])
+    q, tm, rb = by_group(bins), by_group(timing, flows), robustness(d)
+    for df, name in ((summary, "rent_groups"), (r, "regressions"), (q, "growth_bins"),
+                     (tm, "timing"), (rb, "robustness")):
+        df.to_csv(OUT / f"{name}.csv", index=False)
     pd.DataFrame(SOURCES, columns=["organization", "dataset", "detail", "link"]).to_csv(
         OUT / "sources.csv", index=False)
-    rb = robustness(d)
-    rb.to_csv(OUT / "robustness.csv", index=False)
-    flows = pd.read_csv(WORK / "tract_inflows_by_year.csv", dtype={"tract": str})
-    tm = timing(d, flows)
-    tm.to_csv(OUT / "timing.csv", index=False)
-    print(tm.pivot(index="year", columns=["outcome", "built"], values="per_10pp").round(2).to_string())
-    print(r.round(3).to_string(index=False))
-    print(q[q.outcome.isin(["other_metro", "far50", "far100"])].round(1).to_string(index=False))
-    print(rb.round(3).to_string(index=False))
+
+    main = ["other_metro", "far50", "far100"]
+    print(summary.round(1).to_string(index=False))
+    print(r[r.outcome.isin(main) & (r.housing_measure == MAIN)].pivot(
+        index=["outcome", "model"], columns=["grouping", "rent_group"],
+        values="pp_per_10pp_housing").round(2).T.to_string())

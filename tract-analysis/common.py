@@ -10,6 +10,7 @@ MIGRATE_DIR = RAW / "migrate"
 OUT = Path(os.environ.get("TRACT_OUT_DIR", ROOT / "output"))
 
 BASE_ACS, END_ACS = 2010, 2019          # end years of the 5-year ACS files
+RENT_GROUPS = ("low", "middle", "high")
 DISTANCES = (50, 100)                   # miles
 MIN_BASE_UNITS = 200                    # drop tracts with almost no housing at baseline
 MIN_MOVERS = 100                        # drop tracts with almost no in-movers, all years pooled
@@ -21,6 +22,10 @@ COUNTY_RECODE = {"46113": "46102",      # Shannon -> Oglala Lakota, SD
 
 URL_MIGRATE = "https://api.ipums.org/supplemental-data/nhgis/migrate/{year}/migrate_{year}.zip"
 MIGRATE_YEARS = range(2011, 2020)       # file for year t = moves between t-1 and t
+URL_XWALK = "https://api.ipums.org/supplemental-data/nhgis/crosswalks/nhgis_blk2020_tr2010.zip"
+URL_PL2010 = "https://www2.census.gov/census_2010/01-Redistricting_File--PL_94-171"
+URL_PL2020 = ("https://www2.census.gov/programs-surveys/decennial/2020/data/"
+              "01-Redistricting_File--PL_94-171")
 URL_CENPOP = "https://www2.census.gov/geo/docs/reference/cenpop2010/blkgrp/CenPop2010_Mean_BG.txt"
 URL_CBSA = ("https://www2.census.gov/programs-surveys/metro-micro/geographies/"
             "reference-files/2018/delineation-files/list1_Sep_2018.xls")
@@ -32,12 +37,24 @@ URL_ACS2019 = f"{_SF}/2019/prototype/5YRData"
 SOURCES = [
     ("IPUMS NHGIS / Cornell Tech", "MIGRATE: Fine-Grained Migration Flows, 2010-2019",
      "Annual person flows between 2010 census block groups", "https://www.nhgis.org/migrate"),
+    ("U.S. Census Bureau", "2010 Census Redistricting Data (P.L. 94-171)",
+     "Table H1 - Occupancy Status, total housing units (tract; read from the geographic header, HU100)",
+     URL_PL2010),
+    ("U.S. Census Bureau", "2020 Census Redistricting Data (P.L. 94-171)",
+     "Table H1 - Occupancy Status, total housing units (block; read from the geographic header, HU100)",
+     URL_PL2020),
+    ("IPUMS NHGIS", "Geographic Crosswalks",
+     "2020 blocks to 2010 census tracts, interpolation weights", "https://www.nhgis.org/geographic-crosswalks"),
     ("U.S. Census Bureau", "2006-2010 American Community Survey 5-year estimates",
      "Table B25001 - Housing Units (tract)", URL_ACS2010),
     ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
      "Table B25001 - Housing Units (tract)", f"{URL_ACS2019}/acsdt5y2019-b25001.dat"),
     ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
      "Table B25034 - Year Structure Built (tract)", f"{URL_ACS2019}/acsdt5y2019-b25034.dat"),
+    ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
+     "Table B25064 - Median Gross Rent (metropolitan area)", f"{URL_ACS2019}/acsdt5y2019-b25064.dat"),
+    ("U.S. Census Bureau", "2006-2010 American Community Survey 5-year estimates",
+     "Table B25064 - Median Gross Rent (tract)", URL_ACS2010),
     ("U.S. Census Bureau", "2010 Census Centers of Population",
      "Mean center of population by block group", URL_CENPOP),
     ("U.S. Census Bureau / OMB", "Core Based Statistical Area delineations, September 2018",

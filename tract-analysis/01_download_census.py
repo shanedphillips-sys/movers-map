@@ -35,28 +35,28 @@ def fetch_file(url, dest):
         print("saved", dest.name)
 
 
-def acs2010_state(st):
-    """B25001 is the first table (field 7) of sequence 95 in the 2006-10 summary file."""
+def acs2010_state(st, table, seq, field):
+    """One single-cell table from the 2006-10 summary file: sequence number and field position."""
     base = f"{URL_ACS2010}/{STATE_DIRS[st]}/Tracts_Block_Groups_Only"
-    z = zipfile.ZipFile(io.BytesIO(get(f"{base}/20105{st}0095000.zip")))
+    z = zipfile.ZipFile(io.BytesIO(get(f"{base}/20105{st}{seq:04d}000.zip")))
     cols = {}
-    for kind, name in (("e", "B25001_001E"), ("m", "B25001_001M")):
-        rows = csv.reader(io.TextIOWrapper(z.open(f"{kind}20105{st}0095000.txt")))
-        cols[name] = {r[5]: r[6] for r in rows}
+    for kind, name in (("e", f"{table}_001E"), ("m", f"{table}_001M")):
+        rows = csv.reader(io.TextIOWrapper(z.open(f"{kind}20105{st}{seq:04d}000.txt")))
+        cols[name] = {r[5]: r[field - 1] for r in rows}
     geo = csv.reader(io.StringIO(get(f"{base}/g20105{st}.csv").decode("latin-1")))
     out = []
     for r in geo:
         geoid = next((v for v in r if v.startswith("14000US")), None)   # summary level 140 = tract
         if geoid:
-            out.append((geoid[7:], cols["B25001_001E"].get(r[4]), cols["B25001_001M"].get(r[4])))
-    return pd.DataFrame(out, columns=["tract", "B25001_001E", "B25001_001M"])
+            out.append([geoid[7:]] + [c.get(r[4]) for c in cols.values()])
+    return pd.DataFrame(out, columns=["tract", *cols])
 
 
-def fetch_acs2010(dest):
+def fetch_acs2010(dest, table, seq, field):
     if dest.exists():
         return
     with ThreadPoolExecutor(6) as ex:
-        df = pd.concat(ex.map(acs2010_state, STATE_DIRS))
+        df = pd.concat(ex.map(lambda st: acs2010_state(st, table, seq, field), STATE_DIRS))
     df.to_csv(dest, index=False)
     print("saved", dest.name, len(df), "tracts")
 
@@ -79,9 +79,22 @@ def fetch_acs2019(dest):
     print("saved", dest.name, len(df), "tracts")
 
 
+def fetch_rent(dest):
+    """B25064 median gross rent for metro/micro areas; 2015-19 ACS uses the Sept 2018 CBSA codes."""
+    if dest.exists():
+        return
+    df = pd.read_csv(io.BytesIO(get(f"{URL_ACS2019}/acsdt5y2019-b25064.dat")), sep="|", dtype=str)
+    df = df[df.GEO_ID.str.startswith("310M")]
+    df = pd.DataFrame({"cbsa": df.GEO_ID.str[-5:], "median_rent": df.B25064_E001})
+    df.to_csv(dest, index=False)
+    print("saved", dest.name, len(df), "areas")
+
+
 if __name__ == "__main__":
     RAW.mkdir(parents=True, exist_ok=True)
     fetch_file(URL_CENPOP, RAW / "cenpop2010_bg.txt")
     fetch_file(URL_CBSA, RAW / "cbsa_2018.xls")
-    fetch_acs2010(RAW / "acs5_2010_tract.csv")
+    fetch_acs2010(RAW / "acs5_2010_tract.csv", "B25001", 95, 7)
+    fetch_acs2010(RAW / "acs5_2010_tract_rent.csv", "B25064", 98, 54)
     fetch_acs2019(RAW / "acs5_2019_tract.csv")
+    fetch_rent(RAW / "acs5_2019_metro_rent.csv")

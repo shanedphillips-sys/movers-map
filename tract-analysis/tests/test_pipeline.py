@@ -46,7 +46,7 @@ cb.to_excel(buf, index=False, startrow=2)
 
 # Housing: metros differ in growth, and high-growth metros get a NEGATIVE metro-level
 # shift, so the pooled slope is wrong and only the within-metro slope recovers SLOPE.
-base10, end19, flows = [], [], []
+base10, end19, flows, dec10, blk20, xw = [], [], [], [], [], []
 for i, c in enumerate(counties):
     metro_growth = i
     for t in range(1, TRACTS + 1):
@@ -56,6 +56,12 @@ for i, c in enumerate(counties):
         late = rng.uniform(.2, .8)             # part of new units built 2014 or later
         units = 1000 / (1 - built / 100)      # so built2010_pct == built
         end19.append((units, 50, units, late * built * units / 100, 10, (1 - late) * built * units / 100, 10, recoded[i][:2], recoded[i][2:], tr))
+        # Decennial growth == built. Block "9000" is split 50/50 with a neighbor's tract, so each
+        # tract gets half its own and half the neighbor's: 100 units either way.
+        nxt = c + f"{t % TRACTS + 1:06d}"
+        dec10.append((c + tr, 2500, 1000))
+        blk20 += [(c + tr + "1000", 2000, round(900 + 10 * built, 6)), (c + tr + "9000", 200, 100)]
+        xw += [(c + tr + "1000", c + tr, 1), (c + tr + "9000", c + tr, .5), (c + tr + "9000", nxt, .5)]
         share = (30 - 1.0 * metro_growth + SLOPE * built) / 100
         here, sib = c + tr + "1", c + tr + "2"
         far = counties[(i + 1) % METROS] + "0000011"
@@ -69,6 +75,16 @@ for name, rows, est in ((2010, base10, ["B25001_001E", "B25001_001M"]),
     df = pd.DataFrame(rows, columns=est + ["state", "county", "tract"])
     df["tract"] = df.state + df.county + df.tract
     df.drop(columns=["state", "county"]).to_csv(raw / f"acs5_{name}_tract.csv", index=False)
+pd.DataFrame(dec10, columns=["tract", "pop", "units"]).to_csv(raw / "decennial_2010_tract.csv", index=False)
+pd.DataFrame(blk20, columns=["block", "pop", "units"]).to_csv(raw / "decennial_2020_block.csv", index=False)
+with zipfile.ZipFile(raw / "nhgis_blk2020_tr2010.zip", "w") as z:
+    z.writestr("nhgis_blk2020_tr2010.csv", pd.DataFrame(xw, columns=["blk2020ge", "tr2010ge", "weight"]).to_csv(index=False))
+pd.DataFrame({"cbsa": [str(10000 + i) for i in range(METROS)], "median_rent": [500 + 10 * i for i in range(METROS)]}
+             ).to_csv(raw / "acs5_2019_metro_rent.csv", index=False)
+# Tract rents alternate low/middle/high within each metro; one tract has none.
+tr = pd.DataFrame(dec10, columns=["tract", "pop", "units"])[["tract"]]
+tr["B25064_001E"] = [None if i == 0 else 500 + 300 * (i % 3) for i in range(len(tr))]
+tr.to_csv(raw / "acs5_2010_tract_rent.csv", index=False)
 fl = pd.DataFrame(flows, columns=["year", "Origin", "Destination", "Flow"])
 for y in YEARS:
     with zipfile.ZipFile(raw / "migrate" / f"migrate_{y}.zip", "w") as z:
@@ -86,15 +102,25 @@ assert abs(first.outside_metro - first.other_metro - 500) < 1e-6    # non-metro 
 assert abs(first.far50 - first.other_metro) < 1e-6                  # 21-mile move is not >50
 assert w.tract.str.startswith("46102").any() and not w.tract.str.startswith("46113").any()
 
-r = pd.read_csv(tmp / "out/regressions.csv").set_index(["housing_measure", "outcome", "model"])
+r = pd.read_csv(tmp / "out/regressions.csv")
+low = r[(r.grouping == "metro_rent") & (r.rent_group == "low") & (r.outcome == "far100") & (r.model == "within metro")].iloc[0]
+assert abs(low.pp_per_10pp_housing - 10 * SLOPE) < 0.4 and low.n_tracts == 6 * TRACTS
+low = pd.read_csv(tmp / "out/rent_groups.csv").set_index(["grouping", "rent_group"])
+assert low.max_rent["tract_rent", "low"] == 500 and low.min_rent["tract_rent", "high"] == 1100
+assert low.loc["tract_rent"].tracts.sum() == METROS * TRACTS - 1
+r = r[r.rent_group == "all"].set_index(["housing_measure", "outcome", "model"])
 within = r.loc[("built2010_pct", "far100", "within metro"), "pp_per_10pp_housing"]
 raw_est = r.loc[("built2010_pct", "far100", "raw"), "pp_per_10pp_housing"]
 assert abs(within - 10 * SLOPE) < 0.4, within
 assert raw_est < within - 1, raw_est
 change = r.loc[("built2010_pct", "far100", "change, within metro"), "pp_per_10pp_housing"]
 assert abs(change - 10 * DRIFT) < 0.2, change
-tm = pd.read_csv(tmp / "out/timing.csv").set_index(["outcome", "built", "year"]).per_10pp
+tm = pd.read_csv(tmp / "out/timing.csv").query("rent_group == 'all'").set_index(["outcome", "built", "year"]).per_10pp
 assert abs(tm["far100_pct", "2014on", 2012] - 10 * SLOPE) < 0.5
 assert abs(tm["far100_pct", "2014on", 2013] - tm["far100_pct", "2014on", 2011] - 10 * DRIFT) < 0.5
+dec = r.loc[("dec_growth_pct", "far100", "within metro"), "pp_per_10pp_housing"]
+assert abs(dec - 10 * SLOPE) < 0.4, dec
+h = pd.read_csv(tmp / "data/work/tract_housing.csv")
+assert abs(h.units2020.sum() - sum(b[2] for b in blk20)) < 1e-3     # crosswalk loses no units
 print(f"\nOK: planted 5.0, within-metro {within:.2f}, raw (confounded) {raw_est:.2f}; "
       f"planted change 2.0, got {change:.2f}")

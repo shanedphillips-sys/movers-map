@@ -4,32 +4,34 @@ A tract-level companion to the movers map. The map compares *new vs. old housing
 ACS microdata; this compares *census tracts* by how many housing units they added, using
 MIGRATE's block-group-to-block-group migration flows.
 
-## First results
+## Results
 
-60,062 metro-area tracts, moves from 2010-11 through 2018-19.
+60,082 metro-area tracts, moves from 2010-11 through 2018-19, housing growth from the 2010 and 2020
+Censuses.
 
-![Shares by new housing](output/fig1_new_housing_bins.png)
+![Shares by housing growth](output/fig1_growth_bins.png)
 
-- **Tracts with more new housing draw a larger share of movers from elsewhere, even within the
-  same metro.** From tracts with no post-2010 housing to those where it is 35%+ of units, the
-  share from another metro goes from 20% to 28%, from 50+ miles 20% to 27%, and from 100+ miles
-  17% to 23%.
-- Each 10 points of new housing goes with +2.7 points from another metro (95% CI 2.4-3.0), +2.3
-  from 50+ miles (2.0-2.6) and +2.1 from 100+ miles (1.8-2.4). This holds within counties,
-  unweighted, in larger and smaller metros, and with imprecise tracts dropped
-  (`output/robustness.csv`).
-- **The new housing does not appear to be what raised the outsider share.** Tracts with a lot of
-  housing built in 2014 or later already had a higher outsider share in 2011-13, and the gap
-  narrowed as the housing went up. With the early-years share held fixed, new housing no longer
-  predicts a higher late-years share.
+- **Tracts that added more housing draw a larger share of movers from elsewhere, even within the same
+  metro.** Between tracts growing 0-5% and those growing 50%+, the share from another metro goes from
+  22% to 27%, from 50+ miles 22% to 26%, and from 100+ miles 18% to 23%. Shrinking tracts look like
+  stable ones.
+- Each 10% of growth goes with +0.9 points from another metro (95% CI 0.8-1.0), +0.7 from 50+ miles
+  (0.6-0.8) and +0.7 from 100+ miles (0.6-0.8). Checks are in `output/robustness.csv`. Leaving in the
+  few tracts with extreme growth roughly halves the slope, because the relationship flattens.
+- Individual tracts vary widely ([scatterplot](output/fig3_scatter.png)): rank correlations are
+  0.20-0.23.
+- **The new housing does not appear to be what raised the outsider share**
+  ([timing](output/fig2_timing.png)). Tracts with housing built in 2014 or later already had a higher
+  outsider share in 2011-13, and the gap narrowed as it was built.
 
-![Timing](output/fig2_timing.png)
+![By rent](output/fig4_by_rent.png)
 
-Every tract, for each origin measure: net change in units
-([figure 3](output/fig3_scatter_net_change.png)) and units built since 2010
-([figure 4](output/fig4_scatter_built_since_2010.png)). The averages rise steadily but tracts vary
-widely around them: rank correlations are 0.21-0.24 for net change and 0.28-0.35 for units built
-since 2010 (`output/scatter_correlations.csv`).
+- **The link is weakest where rents are high.** Points from another metro per 10% growth: 1.4, 1.1 and
+  0.8 in low-, middle- and high-rent metros; 1.0, 0.9 and 0.5 in low-, middle- and high-rent tracts.
+- High-rent tracts draw about 24-28% of movers from another metro at every level of growth.
+  Low-rent tracts go from 18% to 25%.
+- Same charts for each group: [`output/metro_rent/`](output/metro_rent) and
+  [`output/tract_rent/`](output/tract_rent).
 
 One reading: builders add housing in places that already attract newcomers, and it brings in more
 people of every kind, local movers slightly more than proportionally. This is not proof of that.
@@ -40,6 +42,7 @@ people of every kind, local movers slightly more than proportionally. This is no
 pip install -r requirements.txt
 python tests/test_pipeline.py         # synthetic data with known answers
 python 01_download_census.py          # Census files; no key needed
+python 01c_download_decennial.py      # needs an IPUMS API key for the crosswalk
 python 01b_download_migrate.py        # needs an IPUMS API key; read the terms in that file first
 python 02_build_tract_inflows.py
 python 03_build_housing.py
@@ -66,14 +69,26 @@ Distance runs between block groups' 2010 population-weighted centers.
 
 | Housing measure | Definition |
 |---|---|
-| `built2010_pct` | units built 2010 or later as % of 2015-19 units (gross additions, one survey) |
-| `net_growth_pct` | change in units, 2006-10 to 2015-19, as % of 2006-10 units (net of demolition) |
+| `dec_growth_pct` (main) | change in units, 2010 Census to 2020 Census, as % of 2010 units |
+| `built2010_pct` | units built 2010 or later as % of 2015-19 ACS units (gross additions) |
+| `net_growth_pct` | change in units, 2006-10 ACS to 2015-19 ACS, as % of 2006-10 units |
 
-Both ACS files and MIGRATE use 2010-era tracts, so no 2010-2020 crosswalk is needed. A few
-tracts were renumbered after 2010 and are recoded in `common.py`; unmatched ones are listed in `data/work/acs_unmatched_tracts.csv`.
+The Census is a full count, so it has no sampling error. 2020 blocks are put on 2010 tracts with the NHGIS
+crosswalk; only 0.6% of units are in blocks split between tracts, and no units are lost. The ACS
+measures are kept as a check (`output/regressions.csv`) and for the timing test, which needs to know
+when in the decade housing was built.
 
-`built2010_pct` is the main measure: net change is smaller than its own 90% margin of error in
-about 60% of tracts.
+**Rent groups** (median gross rent, equal thirds)
+
+| Grouping | Rent data |
+|---|---|
+| `metro_rent` | metros, 2015-19 ACS (its metro definitions match ours) |
+| `tract_rent` | tracts nationally, 2006-10 ACS |
+| `tract_rent_in_metro` | tracts within their own metro, 2006-10 ACS |
+
+Tract rents come from the earlier survey because new buildings raise a tract's own median rent, so later
+rents would partly sort tracts by how much they built. 920 tracts with too few renters for a median
+are left out of the tract groups. High-rent metros hold 64% of the sample's housing units.
 
 **Comparisons**: pooled; within metro (metro fixed effects); and change in share from the first
 to the last third of years against housing added, within metro. A timing test regresses each
@@ -91,8 +106,9 @@ errors clustered by metro.
 - To protect privacy MIGRATE omits outflows from some origin block groups (under 0.63% a year).
 - Domestic moves only, and moves within a block group are not visible.
 - MIGRATE counts people; the original map counts households. Levels are not directly comparable.
-- Tract housing estimates have sampling error, which biases slopes toward zero. This is worse
-  for `net_growth_pct`, which differences two surveys.
+- Someone who moves twice counts twice, and MIGRATE cannot link moves by the same person. A newcomer
+  who rents first and then moves into new housing counts as local the second time.
+- Tract rents are survey estimates, so some tracts near a cutoff are in the wrong group.
 - Associations only: demand from outsiders can cause construction as well as follow it.
 
 ## Sources
@@ -100,6 +116,11 @@ errors clustered by metro.
 | Organization | Dataset | Detail |
 |---|---|---|
 | IPUMS NHGIS / Cornell Tech | [MIGRATE, 2010-2019](https://www.nhgis.org/migrate) | Annual flows between 2010 block groups. Method: [Nature Communications](https://www.nature.com/articles/s41467-025-68019-2) |
+| U.S. Census Bureau | [2010 Census Redistricting Data (P.L. 94-171)](https://www2.census.gov/census_2010/01-Redistricting_File--PL_94-171) | Table H1 - Occupancy Status, total housing units, by tract |
+| U.S. Census Bureau | [2020 Census Redistricting Data (P.L. 94-171)](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171) | Table H1 - Occupancy Status, total housing units, by block |
+| IPUMS NHGIS | [Geographic Crosswalks](https://www.nhgis.org/geographic-crosswalks) | 2020 blocks to 2010 census tracts |
+| U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25064 - Median Gross Rent](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25064.dat), by metro |
+| U.S. Census Bureau | 2006-2010 ACS 5-year | [Table B25064 - Median Gross Rent](https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/5_year_seq_by_state/), by tract |
 | U.S. Census Bureau | 2006-2010 ACS 5-year | [Table B25001 - Housing Units](https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/5_year_seq_by_state/) |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25001 - Housing Units](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25001.dat) |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25034 - Year Structure Built](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25034.dat) |
