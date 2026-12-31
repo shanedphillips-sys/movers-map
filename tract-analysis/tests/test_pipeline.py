@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 rng = np.random.default_rng(1)
 tmp = Path(tempfile.mkdtemp())
 raw = tmp / "data" / "raw"
@@ -84,7 +85,24 @@ pd.DataFrame({"cbsa": [str(10000 + i) for i in range(METROS)], "median_rent": [5
 # Tract rents alternate low/middle/high within each metro; one tract has none.
 tr = pd.DataFrame(dec10, columns=["tract", "pop", "units"])[["tract"]]
 tr["B25064_001E"] = [None if i == 0 else 500 + 300 * (i % 3) for i in range(len(tr))]
+tr["B25064_001M"] = 50
 tr.to_csv(raw / "acs5_2010_tract_rent.csv", index=False)
+tr["B25064_001E"] *= [1 + .1 * (1 + i // 3 % 3) for i in range(len(tr))]     # growth of 10, 20 or 30%
+tr["tract"] = tr.tract.str.replace("^46113", "46102", regex=True)
+tr.to_csv(raw / "acs5_2019_tract_rent.csv", index=False)
+# Metro medians: all renters in one bracket. 2010 median = 525; 2019 = 500 + 10 * metro, built by
+# splitting renters between the brackets below, at and above it.
+from common import RENT_BRACKETS
+for yr, k in ((2010, 21), (2019, len(RENT_BRACKETS))):
+    dist = pd.DataFrame(0.0, index=tr.tract, columns=[f"r{b}" for b in RENT_BRACKETS[:k]])
+    for i, c in enumerate(recoded):
+        med = 525 if yr == 2010 else 500 + 10 * i
+        lo = med // 50 * 50
+        rows = dist.index.str.startswith(c)
+        f = (med - lo) / 50                         # share of the way through the median bracket
+        dist.loc[rows, f"r{lo}"] = 100
+        dist.loc[rows, "r1500"], dist.loc[rows, f"r{lo - 50}"] = 100 * f, 100 * (1 - f)
+    dist.to_csv(raw / f"acs5_{yr}_tract_rent_dist.csv")
 fl = pd.DataFrame(flows, columns=["year", "Origin", "Destination", "Flow"])
 for y in YEARS:
     with zipfile.ZipFile(raw / "migrate" / f"migrate_{y}.zip", "w") as z:
@@ -106,7 +124,9 @@ r = pd.read_csv(tmp / "out/regressions.csv")
 low = r[(r.grouping == "metro_rent") & (r.rent_group == "low") & (r.outcome == "far100") & (r.model == "within metro")].iloc[0]
 assert abs(low.pp_per_10pp_housing - 10 * SLOPE) < 0.4 and low.n_tracts == 6 * TRACTS
 low = pd.read_csv(tmp / "out/rent_groups.csv").set_index(["grouping", "rent_group"])
-assert low.max_rent["tract_rent", "low"] == 500 and low.min_rent["tract_rent", "high"] == 1100
+assert low.max_value["tract_rent", "low"] == 500 and low.min_value["tract_rent", "high"] == 1100
+assert abs(low.max_value["metro_rent_growth", "low"] - 100 * (550 / 525 - 1)) < .01     # metros 0-5
+assert abs(low.max_value["tract_rent_growth", "high"] - 30) < .01
 assert low.loc["tract_rent"].tracts.sum() == METROS * TRACTS - 1
 r = r[r.rent_group == "all"].set_index(["housing_measure", "outcome", "model"])
 within = r.loc[("built2010_pct", "far100", "within metro"), "pp_per_10pp_housing"]

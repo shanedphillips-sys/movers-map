@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 import requests
 
-from common import RAW, URL_ACS2010, URL_ACS2019, URL_CBSA, URL_CENPOP
+from common import RAW, RENT_BRACKETS, URL_ACS2010, URL_ACS2019, URL_CBSA, URL_CENPOP
 
 STATE_DIRS = {
     "al": "Alabama", "ak": "Alaska", "az": "Arizona", "ar": "Arkansas", "ca": "California",
@@ -35,28 +35,27 @@ def fetch_file(url, dest):
         print("saved", dest.name)
 
 
-def acs2010_state(st, table, seq, field):
-    """One single-cell table from the 2006-10 summary file: sequence number and field position."""
+def acs2010_state(st, seq, fields):
+    """Tract values from the 2006-10 summary file. fields: {output column: (e or m, field position)}."""
     base = f"{URL_ACS2010}/{STATE_DIRS[st]}/Tracts_Block_Groups_Only"
     z = zipfile.ZipFile(io.BytesIO(get(f"{base}/20105{st}{seq:04d}000.zip")))
-    cols = {}
-    for kind, name in (("e", f"{table}_001E"), ("m", f"{table}_001M")):
-        rows = csv.reader(io.TextIOWrapper(z.open(f"{kind}20105{st}{seq:04d}000.txt")))
-        cols[name] = {r[5]: r[field - 1] for r in rows}
+    data = {kind: {r[5]: r for r in csv.reader(io.TextIOWrapper(z.open(f"{kind}20105{st}{seq:04d}000.txt")))}
+            for kind in ("e", "m")}
     geo = csv.reader(io.StringIO(get(f"{base}/g20105{st}.csv").decode("latin-1")))
     out = []
     for r in geo:
         geoid = next((v for v in r if v.startswith("14000US")), None)   # summary level 140 = tract
         if geoid:
-            out.append([geoid[7:]] + [c.get(r[4]) for c in cols.values()])
-    return pd.DataFrame(out, columns=["tract", *cols])
+            rows = {kind: data[kind].get(r[4]) for kind in data}
+            out.append([geoid[7:]] + [rows[k][i - 1] if rows[k] else None for k, i in fields.values()])
+    return pd.DataFrame(out, columns=["tract", *fields])
 
 
-def fetch_acs2010(dest, table, seq, field):
+def fetch_acs2010(dest, seq, fields):
     if dest.exists():
         return
     with ThreadPoolExecutor(6) as ex:
-        df = pd.concat(ex.map(lambda st: acs2010_state(st, table, seq, field), STATE_DIRS))
+        df = pd.concat(ex.map(lambda st: acs2010_state(st, seq, fields), STATE_DIRS))
     df.to_csv(dest, index=False)
     print("saved", dest.name, len(df), "tracts")
 
@@ -79,6 +78,28 @@ def fetch_acs2019(dest):
     print("saved", dest.name, len(df), "tracts")
 
 
+def tracts2019(table):
+    df = pd.read_csv(io.BytesIO(get(f"{URL_ACS2019}/acsdt5y2019-{table}.dat")), sep="|", dtype=str)
+    df = df[df.GEO_ID.str.startswith("1400000US") & ~df.GEO_ID.str.startswith("1400000US72")]
+    return df.assign(tract=df.GEO_ID.str[9:]).set_index("tract")
+
+
+def fetch_rent2019():
+    """Tract median gross rent (B25064) and counts of renters by gross-rent bracket (B25063)."""
+    dest = RAW / "acs5_2019_tract_rent.csv"
+    if not dest.exists():
+        df = tracts2019("b25064")
+        df.rename(columns={"B25064_E001": "B25064_001E", "B25064_M001": "B25064_001M"})[
+            ["B25064_001E", "B25064_001M"]].to_csv(dest)
+        print("saved", dest.name, len(df), "tracts")
+    dest = RAW / "acs5_2019_tract_rent_dist.csv"
+    if not dest.exists():
+        df = tracts2019("b25063")
+        cells = {f"B25063_E{i + 3:03d}": f"r{lo}" for i, lo in enumerate(RENT_BRACKETS)}
+        df[list(cells)].rename(columns=cells).to_csv(dest)
+        print("saved", dest.name, len(df), "tracts")
+
+
 def fetch_rent(dest):
     """B25064 median gross rent for metro/micro areas; 2015-19 ACS uses the Sept 2018 CBSA codes."""
     if dest.exists():
@@ -94,7 +115,11 @@ if __name__ == "__main__":
     RAW.mkdir(parents=True, exist_ok=True)
     fetch_file(URL_CENPOP, RAW / "cenpop2010_bg.txt")
     fetch_file(URL_CBSA, RAW / "cbsa_2018.xls")
-    fetch_acs2010(RAW / "acs5_2010_tract.csv", "B25001", 95, 7)
-    fetch_acs2010(RAW / "acs5_2010_tract_rent.csv", "B25064", 98, 54)
+    fetch_acs2010(RAW / "acs5_2010_tract.csv", 95, {"B25001_001E": ("e", 7), "B25001_001M": ("m", 7)})
+    fetch_acs2010(RAW / "acs5_2010_tract_rent.csv", 98, {"B25064_001E": ("e", 54), "B25064_001M": ("m", 54)})
+    # B25063 starts at field 30; its cells 3-23 are the cash-rent brackets.
+    fetch_acs2010(RAW / "acs5_2010_tract_rent_dist.csv", 98,
+                  {f"r{lo}": ("e", 32 + i) for i, lo in enumerate(RENT_BRACKETS[:21])})
     fetch_acs2019(RAW / "acs5_2019_tract.csv")
+    fetch_rent2019()
     fetch_rent(RAW / "acs5_2019_metro_rent.csv")

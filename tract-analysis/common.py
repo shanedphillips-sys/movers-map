@@ -11,6 +11,8 @@ OUT = Path(os.environ.get("TRACT_OUT_DIR", ROOT / "output"))
 
 BASE_ACS, END_ACS = 2010, 2019          # end years of the 5-year ACS files
 RENT_GROUPS = ("low", "middle", "high")
+# Lower bounds of the B25063 gross-rent brackets. The 2006-10 table stops at "$2,000 or more".
+RENT_BRACKETS = (0, *range(100, 800, 50), 800, 900, 1000, 1250, 1500, 2000, 2500, 3000, 3500)
 DISTANCES = (50, 100)                   # miles
 MIN_BASE_UNITS = 200                    # drop tracts with almost no housing at baseline
 MIN_MOVERS = 100                        # drop tracts with almost no in-movers, all years pooled
@@ -55,6 +57,13 @@ SOURCES = [
      "Table B25064 - Median Gross Rent (metropolitan area)", f"{URL_ACS2019}/acsdt5y2019-b25064.dat"),
     ("U.S. Census Bureau", "2006-2010 American Community Survey 5-year estimates",
      "Table B25064 - Median Gross Rent (tract)", URL_ACS2010),
+    ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
+     "Table B25064 - Median Gross Rent (tract)", f"{URL_ACS2019}/acsdt5y2019-b25064.dat"),
+    ("U.S. Census Bureau", "2006-2010 American Community Survey 5-year estimates",
+     "Table B25063 - Gross Rent (tract, summed to metropolitan areas)", URL_ACS2010),
+    ("U.S. Census Bureau", "2015-2019 American Community Survey 5-year estimates",
+     "Table B25063 - Gross Rent (tract, summed to metropolitan areas)",
+     f"{URL_ACS2019}/acsdt5y2019-b25063.dat"),
     ("U.S. Census Bureau", "2010 Census Centers of Population",
      "Mean center of population by block group", URL_CENPOP),
     ("U.S. Census Bureau / OMB", "Core Based Statistical Area delineations, September 2018",

@@ -3,7 +3,8 @@
 output/fig1-3            all metro-area tracts
 output/metro_rent/       same charts for metros in the low / middle / high third by median gross rent
 output/tract_rent/       same charts for tracts in the low / middle / high third by median gross rent
-output/fig4_by_rent.png  the comparison across groups
+output/metro_rent_growth/, output/tract_rent_growth/   the same by growth in median gross rent
+output/fig4_by_rent.png, fig5_by_rent_growth.png      the comparisons across groups
 """
 import textwrap
 
@@ -35,6 +36,12 @@ RENT = {"all": "",
                       "metropolitan area (https://www2.census.gov/programs-surveys/acs/summary_file/2019/).",
         "tract_rent": " Rent: U.S. Census Bureau, 2006-2010 ACS 5-year estimates, table B25064 - Median Gross Rent, by "
                       "tract (https://www2.census.gov/programs-surveys/acs/summary_file/2010/)."}
+_BOTH = (" Rent growth: U.S. Census Bureau, 2006-2010 and 2015-2019 ACS 5-year estimates, table {} "
+         "(https://www2.census.gov/programs-surveys/acs/summary_file/2010/ and /2019/).")
+RENT["metro_rent_growth"] = _BOTH.format("B25063 - Gross Rent, tracts summed to metropolitan areas")
+RENT["tract_rent_growth"] = _BOTH.format("B25064 - Median Gross Rent, by tract")
+NOISY = ("Tract rent growth is measured with a typical margin of error of about 20 percentage points, so many tracts are in "
+         "the wrong group.")
 NOTE = ("Movers are people who changed block group; moves from abroad are excluded. MIGRATE flows are modeled estimates.")
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "text.color": INK,
                      "axes.edgecolor": GRID, "xtick.color": MUTED, "ytick.color": MUTED,
@@ -138,9 +145,10 @@ def fig_scatter(d, who, note, rent, path):
     return corr
 
 
-def fig_compare(b):
-    rows = (("metro_rent", "Metros by rent"), ("tract_rent", "Tracts by rent, nationally"),
-            ("tract_rent_in_metro", "Tracts by rent, within own metro"))
+def fig_compare(b, word, suffix, title, note, name):
+    """word: what the groups rank, e.g. "rent"; suffix: added to the grouping names."""
+    rows = ((f"metro_rent{suffix}", f"Metros by {word}"), (f"tract_rent{suffix}", f"Tracts by {word}, nationally"),
+            (f"tract_rent{suffix}_in_metro", f"Tracts by {word}, within own metro"))
     shades = dict(zip(RENT_GROUPS, ("#84b9f3", "#257de0", "#0e3d7e")))      # one hue: ordered groups
     fig, axes = plt.subplots(3, 3, figsize=(12.5, 12.5), sharex=True, sharey=True)
     for i, (k, rlab) in enumerate(rows):
@@ -149,7 +157,7 @@ def fig_compare(b):
                 t = pick(b, k, g)
                 t = t[(t.outcome == c) & (t.tracts >= 30)]
                 ax.plot(t.bin, t.metro_adj, color=shades[g], lw=2, marker="o", ms=6, mec="white", mew=1,
-                        label=f"{g.capitalize()} rent")
+                        label=f"{g.capitalize()} {word}")
             ax.set_title(f"{rlab}\n{clab}", loc="left", fontsize=9.5, weight="bold")
             ax.set_ylim(0, 35)
             ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
@@ -158,12 +166,13 @@ def fig_compare(b):
     axes[0, 0].legend(frameon=False, loc="lower right", fontsize=9)
     axes[2, 1].set_xlabel("Change in the tract's housing units, 2010 to 2020 Census", color=MUTED, labelpad=8)
     fig.subplots_adjust(hspace=.3)
-    finish(fig, "High-rent tracts draw many outsiders even where little is built",
-           "Share of in-movers by origin, 2010-2019, comparing tracts within the same metro area, by median gross rent",
+    finish(fig, title,
+           "Share of in-movers by origin, 2010-2019, comparing tracts within the same metro area, by "
+           + ("median gross rent" if word == "rent" else "growth in median gross rent, 2006-10 to 2015-19"),
            "Metropolitan-area tracts with 200+ housing units in 2010. Rent groups are equal thirds of metros (top row) or "
            "of tracts (other rows). Each point is the mover-weighted average gap from the metro average for tracts in the "
-           "same rent group, added to the group's overall share.", OUT / "fig4_by_rent.png", 2.1,
-           rent=RENT["metro_rent"] + RENT["tract_rent"].replace(" Rent:", ""), width=190)
+           "same rent group, added to the group's overall share." + note, OUT / name, 2.3,
+           rent=RENT[f"metro_rent{suffix}"] + RENT[f"tract_rent{suffix}"], width=190)
 
 
 if __name__ == "__main__":
@@ -171,22 +180,30 @@ if __name__ == "__main__":
     d = pd.read_csv(WORK / "tract_analysis_file.csv", dtype={"tract": str})
     info = pd.read_csv(OUT / "rent_groups.csv").set_index(["grouping", "rent_group"])
     corr = []
-    for k, g in [("all", "all")] + [(k, g) for k in ("metro_rent", "tract_rent") for g in RENT_GROUPS]:
+    for k, g in [("all", "all")] + [(k, g) for k in ("metro_rent", "tract_rent", "metro_rent_growth", "tract_rent_growth")
+                                   for g in RENT_GROUPS]:
         q = info.loc[(k, g)]
         note = f"{q.tracts:,.0f} metropolitan-area tracts with 200+ housing units in 2010."
         if k == "all":
             who, sub, stem = "", d, ""
         else:
-            unit = "metros" if k == "metro_rent" else "tracts"
-            who, sub, stem = f": {g}-rent {unit}", d[d[k] == g], f"{k}/{g}_"
+            unit, growth = "metros" if k.startswith("metro") else "tracts", k.endswith("growth")
+            who = f": {unit} with {g} rent growth" if growth else f": {g}-rent {unit}"
+            sub, stem = d[d[k] == g], f"{k}/{g}_"
             note += (f" {q.metros:.0f} metros" if unit == "metros" else " Tracts") + \
-                    f" with median gross rent of \\${q.min_rent:,.0f} to " + \
-                    ("\\$2,000+." if q.max_rent == 2001 else f"\\${q.max_rent:,.0f}.")
+                    (f" with nominal growth in median gross rent of {q.min_value:.0f}% to {q.max_value:,.0f}%, "
+                     "2006-10 to 2015-19." if growth else
+                     f" with median gross rent of \\${q.min_value:,.0f} to " +
+                     ("\\$2,000+." if q.max_value == 2001 else f"\\${q.max_value:,.0f}."))
+            if k == "tract_rent_growth":
+                note += " " + NOISY
         fig_bins(pick(b, k, g), who, note, RENT[k], OUT / f"{stem}fig1_growth_bins.png")
         fig_timing(pick(t, k, g), who, note, RENT[k], OUT / f"{stem}fig2_timing.png")
         corr.append({"grouping": k, "rent_group": g, "tracts": len(sub),
                      **fig_scatter(sub, who, note, RENT[k], OUT / f"{stem}fig3_scatter.png")})
-    fig_compare(b)
+    fig_compare(b, "rent", "", "High-rent tracts draw many outsiders even where little is built", "",
+                "fig4_by_rent.png")
+    fig_compare(b, "rent growth", "_growth", "The link to housing growth shows up at every level of rent growth", " " + NOISY, "fig5_by_rent_growth.png")
     corr = pd.DataFrame(corr)
     corr.to_csv(OUT / "scatter_correlations.csv", index=False)
     print(corr.round(2).to_string(index=False))

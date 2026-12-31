@@ -33,6 +33,15 @@ Censuses.
 - Same charts for each group: [`output/metro_rent/`](output/metro_rent) and
   [`output/tract_rent/`](output/tract_rent).
 
+![By rent growth](output/fig5_by_rent_growth.png)
+
+- **Rent growth separates places less than rent does.** Points from another metro per 10% housing growth:
+  1.3, 1.1 and 0.7 in metros with low, middle and high rent growth, though the low and high confidence
+  intervals just overlap (0.85-1.77 and 0.61-0.88). For tracts it is 0.9, 1.0 and 0.8.
+- Tracts with high rent growth draw 1-2 points more outsiders than other tracts at most levels of
+  housing growth. Same charts for each group: [`output/metro_rent_growth/`](output/metro_rent_growth) and
+  [`output/tract_rent_growth/`](output/tract_rent_growth).
+
 One reading: builders add housing in places that already attract newcomers, and it brings in more
 people of every kind, local movers slightly more than proportionally. This is not proof of that.
 
@@ -85,10 +94,19 @@ when in the decade housing was built.
 | `metro_rent` | metros, 2015-19 ACS (its metro definitions match ours) |
 | `tract_rent` | tracts nationally, 2006-10 ACS |
 | `tract_rent_in_metro` | tracts within their own metro, 2006-10 ACS |
+| `metro_rent_growth` | metros, % change 2006-10 to 2015-19 |
+| `tract_rent_growth` | tracts nationally, % change 2006-10 to 2015-19 |
+| `tract_rent_growth_in_metro` | tracts within their own metro, % change 2006-10 to 2015-19 |
 
 Tract rents come from the earlier survey because new buildings raise a tract's own median rent, so later
 rents would partly sort tracts by how much they built. 920 tracts with too few renters for a median
 are left out of the tract groups. High-rent metros hold 64% of the sample's housing units.
+
+Rent growth is nominal; one national inflation adjustment would not change any ranking. Metro medians for
+both years are rebuilt on September 2018 boundaries from renters by rent bracket (table B25063), because
+published 2006-10 metro medians use older boundaries. The rebuilt 2015-19 medians match the published ones
+within 0.1%. For tract growth, 3,323 tracts are left out: too few renters in either survey, or a 2006-10
+median top-coded at $2,000+.
 
 **Comparisons**: pooled; within metro (metro fixed effects); and change in share from the first
 to the last third of years against housing added, within metro. A timing test regresses each
@@ -108,7 +126,11 @@ errors clustered by metro.
 - MIGRATE counts people; the original map counts households. Levels are not directly comparable.
 - Someone who moves twice counts twice, and MIGRATE cannot link moves by the same person. A newcomer
   who rents first and then moves into new housing counts as local the second time.
-- Tract rents are survey estimates, so some tracts near a cutoff are in the wrong group.
+- Tract rents are survey estimates, so some tracts near a cutoff are in the wrong group. This is much worse
+  for tract rent *growth*: the typical margin of error is about 20 percentage points, wider than the middle
+  third (17% to 33%), and 44% of tracts have a change within their margin of error. Real differences
+  between those groups are probably larger than shown.
+- Rent growth covers the same years as the building, and new units can raise a tract's median rent directly.
 - Associations only: demand from outsiders can cause construction as well as follow it.
 
 ## Sources
@@ -121,6 +143,9 @@ errors clustered by metro.
 | IPUMS NHGIS | [Geographic Crosswalks](https://www.nhgis.org/geographic-crosswalks) | 2020 blocks to 2010 census tracts |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25064 - Median Gross Rent](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25064.dat), by metro |
 | U.S. Census Bureau | 2006-2010 ACS 5-year | [Table B25064 - Median Gross Rent](https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/5_year_seq_by_state/), by tract |
+| U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25064 - Median Gross Rent](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25064.dat), by tract |
+| U.S. Census Bureau | 2006-2010 ACS 5-year | [Table B25063 - Gross Rent](https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/5_year_seq_by_state/), tracts summed to metros |
+| U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25063 - Gross Rent](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25063.dat), tracts summed to metros |
 | U.S. Census Bureau | 2006-2010 ACS 5-year | [Table B25001 - Housing Units](https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/5_year_seq_by_state/) |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25001 - Housing Units](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25001.dat) |
 | U.S. Census Bureau | 2015-2019 ACS 5-year | [Table B25034 - Year Structure Built](https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25034.dat) |

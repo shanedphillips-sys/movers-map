@@ -9,11 +9,17 @@ import numpy as np
 import pandas as pd
 import pyfixest as pf
 
-from common import DISTANCES, MIN_BASE_UNITS, MIN_MOVERS, OUT, RAW, RENT_GROUPS, SOURCES, WORK, recode_tract
+from common import (BASE_ACS, DISTANCES, END_ACS, MIN_BASE_UNITS, MIN_MOVERS, OUT, RAW, RENT_GROUPS, SOURCES,
+                    WORK, recode_tract)
 
 COUNTS = (["other_metro", "outside_metro"] + [f"far{m}" for m in DISTANCES]
           + [f"other_metro_far{m}" for m in DISTANCES])
 MAIN = "dec_growth_pct"                 # 2010 to 2020 Census; the other two are ACS
+TOP_CODE_2010 = 2001                    # B25064 shows 2001 for "$2,000 or more" in 2006-10
+# grouping column -> the value it ranks
+GROUPINGS = {"metro_rent": "median_metro_rent", "tract_rent": "median_tract_rent",
+             "tract_rent_in_metro": "median_tract_rent", "metro_rent_growth": "metro_rent_growth_pct",
+             "tract_rent_growth": "tract_rent_growth_pct", "tract_rent_growth_in_metro": "tract_rent_growth_pct"}
 HOUSING = [MAIN, "built2010_pct", "net_growth_pct"]
 
 
@@ -27,6 +33,58 @@ def shares(flows):
 def tercile(x):
     """Equal-count thirds; tied values stay together (tract rents are top-coded at $2,000+)."""
     return pd.cut(x.rank(pct=True), [0, 1 / 3, 2 / 3, 1], labels=RENT_GROUPS).astype(object)
+
+
+def read_tract_rent(year):
+    t = pd.read_csv(RAW / f"acs5_{year}_tract_rent.csv", dtype={"tract": str})
+    t["tract"] = recode_tract(t.tract)
+    t = t.set_index("tract").apply(pd.to_numeric, errors="coerce")      # "." = too few renters
+    return t.where(t > 0)
+
+
+def metro_median_rent(year, metro_of_tract):
+    """Median gross rent on constant (Sept 2018) metro boundaries.
+
+    Published 2006-10 metro medians use 2009 boundaries. Instead, sum renters by rent bracket over
+    each metro's tracts and interpolate within the middle bracket, as the Census Bureau does.
+    """
+    t = pd.read_csv(RAW / f"acs5_{year}_tract_rent_dist.csv", dtype={"tract": str})
+    t["tract"] = recode_tract(t.tract)
+    t = t.set_index("tract").groupby(metro_of_tract).sum()
+    low = np.array([float(c[1:]) for c in t.columns])
+    n, cum = t.to_numpy(float), t.to_numpy(float).cumsum(axis=1)
+    half = cum[:, -1] / 2
+    i, k = (cum >= half[:, None]).argmax(axis=1), np.arange(len(t))
+    if (i == len(low) - 1).any():
+        raise SystemExit("A metro median falls in the open-ended top rent bracket")
+    return pd.Series(low[i] + (half - cum[k, i] + n[k, i]) / n[k, i] * (low[i + 1] - low[i]), index=t.index)
+
+
+def add_rent_growth_groups(d, metro_of_tract):
+    """Same three groupings, by nominal % growth in median gross rent, 2006-10 to 2015-19 ACS.
+
+    One national inflation adjustment would not change any ranking. Tract growth is noisy: see
+    the margin of error printed below. Tracts top-coded in 2006-10 have no measurable growth.
+    """
+    a, b = (metro_median_rent(y, metro_of_tract) for y in (BASE_ACS, END_ACS))
+    gap = (b / d.groupby("cbsa").median_metro_rent.first() - 1).abs().max()
+    print(f"rebuilt vs published 2015-19 metro medians: largest gap {gap:.2%}")
+    if gap > .01:
+        raise SystemExit("Rebuilt metro median rents do not match the published ones")
+    growth = (100 * (b / a - 1)).reindex(d.cbsa.unique())
+    d["metro_rent_growth_pct"], d["metro_rent_growth"] = d.cbsa.map(growth), d.cbsa.map(tercile(growth))
+
+    a, b = (read_tract_rent(y).reindex(d.tract).set_axis(d.index) for y in (BASE_ACS, END_ACS))
+    base = a.B25064_001E.where(a.B25064_001E < TOP_CODE_2010)
+    d["tract_rent_growth_pct"] = 100 * (b.B25064_001E / base - 1)
+    moe = np.hypot(a.B25064_001M, b.B25064_001M)
+    known = d.tract_rent_growth_pct.notna() & moe.notna()
+    print(f"tract rent growth: {d.tract_rent_growth_pct.isna().sum():,} tracts missing; median margin of error "
+          f"+/-{(100 * moe / base)[known].median():.0f} points; change within margin of error in "
+          f"{((b.B25064_001E - base).abs() < moe)[known].mean():.0%} of tracts")
+    d["tract_rent_growth"] = tercile(d.tract_rent_growth_pct)
+    d["tract_rent_growth_in_metro"] = d.groupby("cbsa").tract_rent_growth_pct.transform(tercile)
+    return d
 
 
 def add_rent_groups(d):
@@ -43,10 +101,7 @@ def add_rent_groups(d):
     if rent.isna().any():
         raise SystemExit(f"No median rent for {list(rent[rent.isna()].index)}")
     d["median_metro_rent"], d["metro_rent"] = d.cbsa.map(rent), d.cbsa.map(tercile(rent))
-    t = pd.read_csv(RAW / "acs5_2010_tract_rent.csv", dtype={"tract": str})
-    t["tract"] = recode_tract(t.tract)
-    t["rent"] = pd.to_numeric(t.B25064_001E, errors="coerce")
-    d["median_tract_rent"] = d.tract.map(t[t.rent > 0].set_index("tract").rent)
+    d["median_tract_rent"] = d.tract.map(read_tract_rent(BASE_ACS).B25064_001E)
     print(f"tracts with no 2006-10 median rent (few renters): {d.median_tract_rent.isna().sum():,}")
     d["tract_rent"] = tercile(d.median_tract_rent)
     d["tract_rent_in_metro"] = d.groupby("cbsa").median_tract_rent.transform(tercile)
@@ -73,7 +128,7 @@ def build():
     print(f"analysis sample: {len(d):,} metro tracts of {n0:,} matched tracts")
     d.attrs["years"] = len(yrs)
 
-    d = add_rent_groups(d)
+    d = add_rent_growth_groups(add_rent_groups(d), geo.set_index("tract").cbsa)
     for h in HOUSING:       # winsorize: a handful of greenfield tracts grow by 1,000%+
         d[h + "_w"] = d[h].clip(*d[h].quantile([.01, .99]))
     return d
@@ -178,7 +233,7 @@ if __name__ == "__main__":
     d.to_csv(WORK / "tract_analysis_file.csv", index=False)
     flows = pd.read_csv(WORK / "tract_inflows_by_year.csv", dtype={"tract": str})
     groups = {("all", "all"): d}
-    for k in ("metro_rent", "tract_rent", "tract_rent_in_metro"):
+    for k in GROUPINGS:
         groups |= {(k, g): d[d[k] == g] for g in RENT_GROUPS}
     for s in groups.values():
         s.attrs = d.attrs
@@ -188,11 +243,11 @@ if __name__ == "__main__":
 
     summary = pd.DataFrame([{
         "grouping": k, "rent_group": g, "metros": s.cbsa.nunique(), "tracts": len(s),
-        "min_rent": s[rc].min(), "max_rent": s[rc].max(), "units2010": s.units2010.sum(),
+        "min_value": s[v].min(), "max_value": s[v].max(), "units2010": s.units2010.sum(),
         "growth_pct": 100 * (s.units2020.sum() / s.units2010.sum() - 1),
         **{c + "_pct": 100 * s[c].sum() / s.movers.sum() for c in ("other_metro", "far50", "far100")}}
         for (k, g), s in groups.items()
-        for rc in ["median_metro_rent" if k == "metro_rent" else "median_tract_rent"]])
+        for v in [GROUPINGS.get(k, "median_tract_rent")]])
     r = pd.concat([by_group(regressions),       # ACS housing measures: all metros only
                    regressions(d, HOUSING[1:]).assign(grouping="all", rent_group="all")])
     q, tm, rb = by_group(bins), by_group(timing, flows), robustness(d)
