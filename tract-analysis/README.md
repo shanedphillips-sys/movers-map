@@ -25,6 +25,12 @@ MIGRATE's block-group-to-block-group migration flows.
 
 ![Timing](output/fig2_timing.png)
 
+Every tract, for each origin measure: net change in units
+([figure 3](output/fig3_scatter_net_change.png)) and units built since 2010
+([figure 4](output/fig4_scatter_built_since_2010.png)). The averages rise steadily but tracts vary
+widely around them: rank correlations are 0.21-0.24 for net change and 0.28-0.35 for units built
+since 2010 (`output/scatter_correlations.csv`).
+
 One reading: builders add housing in places that already attract newcomers, and it brings in more
 people of every kind, local movers slightly more than proportionally. This is not proof of that.
 

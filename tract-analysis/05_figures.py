@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from common import OUT
+from common import OUT, WORK
 
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 SERIES = {"other_metro": ("#257de0", "From another metro area"),
@@ -92,6 +92,51 @@ def fig_timing():
            "MIGRATE flows are modeled estimates.", "fig2_timing.png", .27)
 
 
+def fig_scatter(x, xlim, xlabel, title, name, xnote):
+    """One dot per tract, one panel per origin measure, with the average at each housing level."""
+    d = pd.read_csv(WORK / "tract_analysis_file.csv", dtype={"tract": str})
+    shown = d[d[x].between(*xlim)]
+    fig, axes = plt.subplots(1, 3, figsize=(13, 7), sharey=True)
+    stats = []
+    for ax, (k, (col, lab)) in zip(axes, SERIES.items()):
+        y = k + "_pct"
+        ax.scatter(shown[x], shown[y], s=2.5, color=col, alpha=.05, lw=0, rasterized=True)
+        # Average line: mover-weighted mean in 20 equal-sized groups of tracts (ties kept together).
+        g = shown.groupby(pd.qcut(shown[x], 20, duplicates="drop"), observed=True)
+        w = g.movers.sum()
+        ax.plot(g[x].median(), 100 * g[k].sum() / w, color=INK, lw=2, marker="o", ms=5, mec="white", mew=1)
+        r = d[x].corr(d[y], method="spearman")
+        adj = [v - v.groupby(d.cbsa).transform("mean") for v in (d[x].rank(pct=True), d[y].rank(pct=True))]
+        stats.append({"housing_measure": x, "outcome": k, "tracts": len(d), "shown": len(shown),
+                      "rank_corr": r, "rank_corr_within_metro": adj[0].corr(adj[1])})
+        ax.set_title(lab, loc="left", fontsize=10.5, weight="bold", pad=22)
+        ax.text(0, 1.02, f"rank correlation {r:.2f}", transform=ax.transAxes, color=MUTED, fontsize=9)
+        ax.set_xlim(*xlim)
+        ax.set_xticks(range(-40, 101, 40) if xlim[0] < 0 else range(0, 61, 20))
+        ax.tick_params(axis="x", pad=7)
+        ax.set_ylim(0, 100)
+        ax.xaxis.set_major_formatter(lambda v, _: f"{v:+.0f}%" if xlim[0] < 0 and v else f"{v:.0f}%")
+        ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+        if xlim[0] < 0:
+            ax.axvline(0, color=MUTED, lw=.8)
+    axes[1].set_xlabel(xlabel, color=MUTED, labelpad=8)
+    finish(fig, title, "Share of each tract's in-movers by origin, 2010-2019. Each dot is one census tract; "
+           "black line is the average",
+           f"{len(shown):,} of {len(d):,} metropolitan-area tracts with 200+ housing units in 2006-10; {xnote} "
+           "Black points are mover-weighted averages of up to 20 equal-sized groups of tracts. Not adjusted for metro area. "
+           "Movers are people who changed block group; moves from abroad are excluded. MIGRATE flows are modeled "
+           "estimates.", name, .27)
+    return stats
+
+
 if __name__ == "__main__":
     fig_bins()
     fig_timing()
+    st = fig_scatter("net_growth_pct", (-40, 100), "Change in the tract's housing units, 2006-10 to 2015-19",
+                     "Housing growth and where movers come from, tract by tract", "fig3_scatter_net_change.png",
+                     "tracts that lost more than 40% or gained more than 100% are not shown but are in the correlations.")
+    st += fig_scatter("built2010_pct", (0, 60), "Share of the tract's housing units built in 2010 or later",
+                      "New housing and where movers come from, tract by tract", "fig4_scatter_built_since_2010.png",
+                      "tracts above 60% are not shown but are in the correlations.")
+    pd.DataFrame(st).to_csv(OUT / "scatter_correlations.csv", index=False)
+    print(pd.DataFrame(st).round(3).to_string(index=False))
