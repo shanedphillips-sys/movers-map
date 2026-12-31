@@ -10,6 +10,7 @@
 7. metros          Metro areas compared with each other, using the survey
 8. controls        How much of the gap is the kind of neighborhood that builds
 9. mirror_timing   MIGRATE and the survey run through exactly the same test
+10. stress         Do the before-and-after and additional-mover results survive other samples, cutoffs and trims?
 """
 from concurrent.futures import ProcessPoolExecutor
 from importlib import import_module
@@ -179,10 +180,14 @@ def place_types(d):
     return pd.DataFrame(rows), pd.DataFrame(who)
 
 
+def is_campus(t):
+    """Many students, people in dorms, prisons or other group quarters, or armed forces."""
+    return (t[["college_2010", "college_2019"]].max(axis=1) >= 20) | (t[["gq_2010", "gq_2019"]].max(axis=1) >= 10) | (t.military >= 5)
+
+
 def exclusions(d):
     t = with_metro_origins(d)
-    campus = (t[["college_2010", "college_2019"]].max(axis=1) >= 20) | (t[["gq_2010", "gq_2019"]].max(axis=1) >= 10) | (t.military >= 5)
-    ok, rows = t[~campus], []
+    ok, rows = t[~is_campus(t)], []
     for k, u, wm, ws in (("main", t, "movers", "m"), ("without student, group-quarters and military tracts", ok, "movers", "m"),
                          ("every tract counts the same", t.assign(one=1), "one", "one"), ("weighted by 2010 homes", t, "units2010", "units2010"),
                          ("without tracts that grew 50%+", t[t.dec_growth_pct <= 50], "movers", "m"),
@@ -269,15 +274,47 @@ def mirror_timing(d):
     return pd.DataFrame(rows), (100 * p.pct_change(axis=1)).round(2).reset_index()
 
 
+def stress(d):
+    """The results the write-up leans on, under other choices."""
+    ok, rows = d[~is_campus(d)], []
+    # Grew 20%+ against under 5%, before and after.
+    for v, u in (("main", d), ("without student, group-quarters and military tracts", ok)):
+        g = growth_groups(u)[1]
+        rows.append(g.assign(test="grew 20%+ minus under 5%, " + g.from_another + ", " + g["sample"], version=v))
+    q = d.built2000s_pct
+    for th in (2, 3, 8, 10):
+        u = d[q < th].dropna(subset=["state_2010", "state_2019"])
+        u = u.assign(big=(u.dec_growth_pct > 20) * 1., mid=u.dec_growth_pct.between(5, 20, inclusive="right") * 1., w=u.us_2010 + u.us_2019, change=u.state_2019 - u.state_2010)
+        rows.append(pd.DataFrame([{"test": "grew 20%+ minus under 5%, state, little built 2000-09", "version": f"under {th}% built 2000-09", "when": w,
+                                   **fit(f"{y} ~ big + mid | cbsa", u, "big", 1, weights="w")} for w, y in (("2006-10", "state_2010"), ("2015-19", "state_2019"), ("change", "change"))]))
+    # Homes built 2014+, three periods: other density cutoffs. "beyond_trend" is the later change less twice the earlier one,
+    # because the later gap between surveys (6 years) is twice the earlier gap (3 years).
+    for v, u in [(f"{k}+ homes per acre", d[d.density >= k]) for k in (1, 2, 3, 5)] + [("1+ homes per acre, without student, group-quarters and military tracts", ok[ok.density >= 1])]:
+        u = u.dropna(subset=[f"state_{y}" for y in PERIODS] + ["built2014on_pct_w", "built2010_13_pct_w", "built2000s_pct_w"]).copy()
+        u["w"] = sum(u[f"us_{y}"] for y in PERIODS)
+        u["trend_before"], u["change_after"] = u.state_2013 - u.state_2010, u.state_2019 - u.state_2013
+        u["beyond_trend"] = u.change_after - 2 * u.trend_before
+        rows.append(pd.DataFrame([{"test": "homes built 2014+, state", "version": v, "when": w,
+                                   **fit(f"{w} ~ built2014on_pct_w + built2010_13_pct_w + built2000s_pct_w | cbsa", u, "built2014on_pct_w", weights="w")}
+                                  for w in ("trend_before", "change_after", "beyond_trend")]))
+    a = pd.concat(rows)[["test", "version", "when", "estimate", "ci_low", "ci_high", "p", "n"]]
+    out = []
+    for v, u in (("main", d), ("without student, group-quarters and military tracts", ok), ("grew 0-100% only", d[d.dec_growth_pct.between(0, 100)])):
+        e = extra_movers(u)
+        out.append(e[(e.control == "none") & e["sample"].isin(["all", "little built 2000-09"])].assign(version=v))
+    return a, pd.concat(out)[["version", "sample", "origin", "tracts", "extra_movers_per_100_homes", "share_of_extra_pct", "share_ci_low", "share_ci_high"]]
+
+
 if __name__ == "__main__":
     DEST.mkdir(parents=True, exist_ok=True)
     d = load()
     with ProcessPoolExecutor(4) as pool:
-        jobs = {f.__name__: pool.submit(f, d) for f in (survey_timing, growth_groups, extra_movers, place_types, exclusions, abroad, metros, controls, mirror_timing)}
+        jobs = {f.__name__: pool.submit(f, d) for f in (survey_timing, growth_groups, extra_movers, place_types, exclusions, abroad, metros, controls, mirror_timing, stress)}
         done = {k: j.result() for k, j in jobs.items()}
     names = {"survey_timing": ["survey_timing"], "growth_groups": ["growth_group_levels", "growth_group_change"], "extra_movers": ["extra_movers"],
              "place_types": ["place_type_slopes", "place_type_totals"], "exclusions": ["exclusions"], "abroad": ["abroad_levels", "abroad_slopes"],
-             "metros": ["metro_tests", "metro_thirds"], "controls": ["controls"], "mirror_timing": ["mirror_timing", "migrate_people_by_year"]}
+             "metros": ["metro_tests", "metro_thirds"], "controls": ["controls"], "mirror_timing": ["mirror_timing", "migrate_people_by_year"],
+             "stress": ["stress_tests", "stress_extra_movers"]}
     pd.set_option("display.width", 230, "display.max_columns", 40, "display.max_rows", 400, "display.max_colwidth", 70)
     for k, out in done.items():
         for name, df in zip(names[k], out if isinstance(out, tuple) else (out,)):

@@ -161,7 +161,10 @@ Homes per acre are from the 2010 Census; rent, renters, apartments and students 
 
 **New housing goes along with more people from everywhere, and tilts somewhat toward outsiders.** For every 100 homes added, 33 more people
 a year moved in: 17 from the same county, 6 from elsewhere in the state, 8 from another state and 2 from abroad. So 24% of the *additional*
-movers were from another state (21 to 26), against 16% of all movers. In tracts that built little in 2000-09 it was 29% (21 to 40).
+movers were from another state (21 to 26), against 16% of all movers. The split for all tracts barely moves under other choices
+(`stress_extra_movers.csv`). In tracts that built little in 2000-09 it was 29% (21 to 40), but that is fragile: 24% without student,
+group-quarters and military tracts, 39% using only tracts that grew 0-100%. These are movers per net home *added*, compared with
+other tracts; they are not the number of people moving into each new home.
 
 ![Before and after](output/critique/before_after.png)
 
@@ -174,10 +177,17 @@ movers were from another state (21 to 26), against 16% of all movers. In tracts 
 | Another county or state, all tracts | 8.7 | 8.2 | -0.4 (-1.0 to 0.1) |
 | Another county or state, little built 2000-09 | 6.0 | 7.4 | +1.5 (-0.1 to 3.0) |
 
-**An earlier trend does not explain it, in built-up tracts.** With 2006-10 and 2009-13 both before homes built in 2014 or later, the out-of-state
+That +2.0 is steady: 1.6 to 2.3 with other cutoffs for "little built", and 2.1 (0.5 to 3.8) without student, group-quarters and military
+tracts (`stress_tests.csv`). How much of the gap *came first* is not: about 60% in the table, half in the simpler averages in the chart, and 37% without
+those tracts. For all tracts the growth weakens without them (+0.5, 0.0 to 1.0). MIGRATE's gap shrank in every
+sample tested (`mirror_timing.csv`).
+
+**The check for an earlier trend is weak.** With 2006-10 and 2009-13 both before homes built in 2014 or later, the out-of-state
 gap in tracts with 1+ homes per acre barely moved first (+0.2, -0.3 to 0.7) and grew afterward (+1.0, 0.6 to 1.5). It is similar in high-renter
-tracts (+0.8, 0.3 to 1.4). In spread-out tracts it did not grow. Survey years overlap, and Delaware is missing from this test because the
-Census site refuses its 2009-13 file.
+tracts (+0.8, 0.3 to 1.4). In spread-out tracts it did not grow. But the first two surveys share two years and are half as far apart as the
+last two. Allowing for an earlier trend at the same yearly pace leaves +0.6 (-0.6 to 1.8), and with a cutoff of 3+ homes per acre the gap was already
+growing (+0.9, 0.2 to 1.5). So this neither shows nor rules out that the housing caused it. Tracts with 1+ homes per acre are two-thirds of the sample and include
+ordinary suburbs. Delaware is missing from this test because the Census site refuses its 2009-13 file.
 
 **The pattern holds in the kinds of places where new housing is contested.** Points from another metro per 10% growth, MIGRATE and ACS: 0.9 and
 1.4 in tracts with 1+ homes per acre, 1.4 and 1.7 with 5+, 0.7 and 1.0 in spread-out tracts. For apartments, 0.9 and 1.3. 54% of the tracts that grew 20%+
@@ -188,8 +198,8 @@ had under 1 home per acre. In both kinds about two-thirds of movers into the fas
 
 **What does not change the main result:** dropping tracts with many students, group quarters or military (0.9 and 1.2); weighting every
 tract equally or by 2010 homes; dropping tracts that grew 50%+ or shrank; counting people from abroad as outsiders (26% to 35%, in place of 22% to 31%).
-One thing does weaken: without student, group-quarters and military tracts, the growth of the out-of-state gap is no longer distinguishable from zero
-(per 10 points of 2010s housing, +0.2, -0.1 to 0.5; little built before, +0.7, -0.1 to 1.6).
+One version of the before-and-after test does weaken without those tracts: per 10 points of 2010s housing, the out-of-state gap grew
++0.2 (-0.1 to 0.5), and +0.7 (-0.1 to 1.6) where little was built before.
 
 **Between metros** (ACS, 2006-10 to 2015-19), those that grew 10% more gained 0.6 more out-of-state movers a year per 100 homes (0.4 to 0.9), and 2.1 more
 from within the state (1.4 to 2.9). The share from another state did not clearly rise (+0.3 points, -0.2 to 0.9; unweighted +1.0, 0.5 to 1.6).

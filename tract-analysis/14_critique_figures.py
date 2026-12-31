@@ -73,7 +73,7 @@ def extra_movers():
               bbox_to_anchor=(.45, 1.04))
     finish(fig, "About half of the additional movers were already in the county",
            "Where people lived a year earlier: all movers, and the increase in movers that went along with new housing",
-           "59,388 metropolitan-area census tracts. The increase is the change in movers per year from 2006-10 to 2015-19 for each home added from 2010 to "
+           "59,388 metropolitan-area census tracts in the top two rows (without tracts that lost over 20% of homes or grew over 200%), fewer below. The increase is the change in movers per year from 2006-10 to 2015-19 for each home added from 2010 to "
            "2020, compared with other tracts in the same metro.", "extra_movers.png",
            MOVED.format(years="2006-2010 and 2015-2019") + "; " + BUILT + "; 2006-2010 and 2015-2019 table B25024 - Units in Structure; " + RENT
            + ". U.S. Census Bureau, 2010 Gazetteer, tract land area (https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html)",
@@ -109,7 +109,7 @@ def rent_renters():
         ax.set_title(title, loc="left", fontsize=10.5, weight="bold", pad=10)
         ax.set_xlabel("Change in housing units, 2010 to 2020", color=F.MUTED, labelpad=8)
         ax.legend(frameon=False, loc="lower right")
-    finish(fig, "Expensive neighborhoods start higher; renter neighborhoods change more",
+    finish(fig, "Expensive neighborhoods start higher; the link is strongest where most rent",
            "Share of movers who came from another metro area, Census Bureau survey, comparing neighborhoods within the same metro",
            "Metropolitan-area census tracts split into national thirds by median rent or renter share in 2006-10.", "rent_renters.png", METRO + "; " + RENT)
 
